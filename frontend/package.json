@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "description": "이미지 갤러리 프론트엔드. 빌드 도구 없는 정적 HTML/CSS/JS 프로젝트.",
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
   "scripts": {
     "start": "node serve.js"
   }

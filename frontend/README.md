@@ -6,9 +6,12 @@
 
 ## 실행 방법
 
+필요 버전: Node.js 18 이상, npm 9 이상 (`package.json`의 `engines` 필드로 고정)
+
 ```bash
 cd frontend
-npm start   # = node serve.js, http://localhost:5500 에서 확인
+npm install   # 현재 의존성은 없지만, package-lock.json 기준으로 버전을 고정해둡니다
+npm start     # = node serve.js, http://localhost:5500 에서 확인
 ```
 
 Node 없이 확인하려면 `frontend/index.html`을 정적 서버(VSCode Live Server 등)로 열어도 됩니다. `fetch`를 쓰기 때문에 `file://`로 직접 여는 건 권장하지 않습니다.
