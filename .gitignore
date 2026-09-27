@@ -1,3 +1,6 @@
+.claude/
+node_modules/
+frontend/js/config.js
 # Terraform local files and state
 **/.terraform/*
 *.tfstate

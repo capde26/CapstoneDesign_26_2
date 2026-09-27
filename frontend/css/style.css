@@ -1,0 +1,619 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+  background: #fff;
+  color: #222;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ---------- 공통 헤더 ---------- */
+.header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 32px;
+  border-bottom: 1px solid #eee;
+}
+
+.header .user-name {
+  font-size: 14px;
+  color: #333;
+}
+
+.header .avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #eee;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #999;
+  cursor: pointer;
+}
+
+.logout-btn {
+  margin-left: 8px;
+  font-size: 13px;
+  color: #999;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+/* ---------- 레이아웃 ---------- */
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 32px 60px;
+}
+
+.back-link {
+  display: inline-block;
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 16px;
+  cursor: pointer;
+}
+
+.page-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.page-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: #2f7bf5;
+  margin: 0;
+}
+
+.page-subtitle {
+  font-size: 13px;
+  color: #888;
+  margin-top: 4px;
+}
+
+/* ---------- 버튼 ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  border: 1px solid #2f7bf5;
+  background: #fff;
+  color: #2f7bf5;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: #f2f7ff;
+}
+
+.btn-primary {
+  background: #2f7bf5;
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: #1e6be0;
+}
+
+.btn-danger {
+  border-color: #e5484d;
+  color: #e5484d;
+}
+
+.btn-danger:hover {
+  background: #fff2f2;
+}
+
+/* ---------- 모달 하단 버튼 (취소/만들기, 취소/저장 등) ---------- */
+.modal-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border-radius: 20px;
+  border: 1px solid #2f7bf5;
+  background: #fff;
+  color: #2f7bf5;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.modal-btn:hover {
+  background: #f2f7ff;
+}
+
+.modal-btn.primary {
+  background: #2f7bf5;
+  color: #fff;
+}
+
+.modal-btn.primary:hover {
+  background: #1e6be0;
+}
+
+/* ---------- 폴더 그리드 (홈) ---------- */
+.folder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 24px;
+}
+
+.folder-card {
+  cursor: pointer;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  overflow: hidden;
+  transition: box-shadow 0.15s;
+}
+
+.folder-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.folder-card .thumb-wrap {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: #f4f4f4;
+}
+
+.folder-card .thumb-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.folder-card .count-badge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+
+.folder-card .meta {
+  padding: 10px 12px;
+}
+
+.folder-card .folder-name {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.folder-card .folder-date {
+  font-size: 12px;
+  color: #999;
+  margin-top: 2px;
+}
+
+.empty-state {
+  color: #999;
+  font-size: 14px;
+  padding: 60px 0;
+  text-align: center;
+}
+
+/* ---------- 사진 그리드 (폴더 상세) ---------- */
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.photo-cell {
+  cursor: pointer;
+  aspect-ratio: 4 / 3;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f8f8f8;
+  position: relative;
+}
+
+.photo-cell img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-cell .private-badge {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 10px;
+}
+
+/* ---------- 페이지네이션 ---------- */
+.pagination {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 40px;
+}
+
+.pagination button {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid #ddd;
+  background: #fff;
+  color: #666;
+  cursor: pointer;
+}
+
+.pagination button.active {
+  background: #2f7bf5;
+  border-color: #2f7bf5;
+  color: #fff;
+}
+
+.pagination button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---------- 모달 공통 ---------- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+
+.modal-overlay.hidden {
+  display: none;
+}
+
+/* ---------- 사진 확장 모달 ---------- */
+.photo-modal {
+  position: relative;
+  max-width: 90vw;
+  max-height: 90vh;
+  background: #111;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.photo-modal img {
+  max-width: 90vw;
+  max-height: 78vh;
+  object-fit: contain;
+  display: block;
+  background: #000;
+}
+
+.photo-modal-top {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  left: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.photo-modal-close {
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.settings-wrap {
+  position: relative;
+}
+
+.settings-btn {
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.settings-menu {
+  position: absolute;
+  top: 38px;
+  right: 0;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+  min-width: 120px;
+  display: none;
+}
+
+.settings-menu.open {
+  display: block;
+}
+
+.settings-menu button {
+  display: block;
+  width: 100%;
+  padding: 10px 14px;
+  text-align: left;
+  border: none;
+  background: #fff;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.settings-menu button:hover {
+  background: #f5f5f5;
+}
+
+.settings-menu button.danger {
+  color: #e5484d;
+}
+
+.photo-modal-bottom {
+  padding: 12px 16px;
+  color: #ddd;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ---------- 폼 (로그인/회원가입) ---------- */
+.auth-page {
+  max-width: 420px;
+  margin: 60px auto;
+  padding: 0 20px;
+}
+
+.auth-title {
+  font-size: 28px;
+  font-weight: 800;
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.field {
+  margin-bottom: 18px;
+}
+
+.field-row {
+  display: flex;
+  gap: 12px;
+}
+
+.field-row .field {
+  flex: 1;
+}
+
+.field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.field input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.field input:focus {
+  outline: none;
+  border-color: #2f7bf5;
+}
+
+.inline-action {
+  display: flex;
+  gap: 8px;
+}
+
+.inline-action input {
+  flex: 1;
+}
+
+.verification-input-wrap {
+  position: relative;
+  flex: 1;
+}
+
+.verification-input-wrap input {
+  width: 100%;
+  padding-right: 46px;
+}
+
+.verification-timer {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  color: #e5484d;
+  pointer-events: none;
+}
+
+.inline-btn {
+  white-space: nowrap;
+  padding: 0 16px;
+  border-radius: 20px;
+  border: none;
+  background: #2f7bf5;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.inline-btn:disabled {
+  background: #bcd3f7;
+  cursor: default;
+}
+
+.field-hint {
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+.field-hint.ok {
+  color: #2f9e5b;
+}
+
+.field-hint.error {
+  color: #e5484d;
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 8px;
+  background: #2f7bf5;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 8px;
+}
+
+.submit-btn:disabled {
+  background: #bcd3f7;
+  cursor: default;
+}
+
+.auth-switch {
+  text-align: center;
+  font-size: 13px;
+  color: #888;
+  margin-top: 20px;
+}
+
+.auth-switch a {
+  color: #2f7bf5;
+  font-weight: 600;
+}
+
+/* ---------- 업로드 팝오버 ---------- */
+.upload-popover {
+  position: absolute;
+  right: 32px;
+  top: 70px;
+  width: 320px;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  padding: 16px;
+  z-index: 40;
+}
+
+.upload-popover.hidden {
+  display: none;
+}
+
+.upload-tabs {
+  display: flex;
+  gap: 16px;
+  border-bottom: 1px solid #eee;
+  margin-bottom: 14px;
+}
+
+.upload-tabs button {
+  background: none;
+  border: none;
+  padding-bottom: 8px;
+  font-size: 14px;
+  color: #999;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+
+.upload-tabs button.active {
+  color: #222;
+  border-color: #2f7bf5;
+  font-weight: 600;
+}
+
+.upload-drop {
+  border: 1px dashed #ccc;
+  border-radius: 8px;
+  padding: 22px 10px;
+  text-align: center;
+  font-size: 13px;
+  color: #999;
+  cursor: pointer;
+  margin-bottom: 12px;
+}
+
+.upload-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.visibility-toggle {
+  display: flex;
+  border: 1px solid #ddd;
+  border-radius: 16px;
+  overflow: hidden;
+  font-size: 12px;
+}
+
+.visibility-toggle button {
+  border: none;
+  background: #fff;
+  padding: 5px 12px;
+  cursor: pointer;
+  color: #999;
+}
+
+.visibility-toggle button.active {
+  background: #2f7bf5;
+  color: #fff;
+}
+
+.form-error {
+  color: #e5484d;
+  font-size: 13px;
+  margin-top: 10px;
+  min-height: 18px;
+}
