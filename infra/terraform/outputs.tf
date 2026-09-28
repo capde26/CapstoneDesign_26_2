@@ -69,3 +69,33 @@ output "dynamodb_prefix_list_id" {
   description = "DynamoDB 서비스 주소 범위를 나타내는 Prefix List ID"
   value       = aws_vpc_endpoint.dynamodb.prefix_list_id
 }
+
+output "vpc_link_security_group_id" {
+  description = "VPC Link에 연결할 보안 그룹 ID"
+  value       = aws_security_group.vpc_link.id
+}
+
+output "alb_security_group_id" {
+  description = "Internal ALB에 연결할 보안 그룹 ID"
+  value       = aws_security_group.alb.id
+}
+
+output "backend_security_group_id" {
+  description = "백엔드 EC2에 연결할 보안 그룹 ID"
+  value       = aws_security_group.backend.id
+}
+
+output "cognito_user_pool_id" {
+  description = "Cognito 사용자 풀 ID"
+  value       = aws_cognito_user_pool.main.id
+}
+
+output "cognito_client_id" {
+  description = "웹 앱 클라이언트 ID"
+  value       = aws_cognito_user_pool_client.web.id
+}
+
+output "cognito_issuer" {
+  description = "JWT 발급자 주소"
+  value       = "https://${aws_cognito_user_pool.main.endpoint}"
+}
