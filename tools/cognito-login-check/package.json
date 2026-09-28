@@ -1,0 +1,23 @@
+{
+  "name": "cognito-login-check",
+  "version": "1.0.0",
+  "description": "Cognito SRP 로그인 및 이메일 인증 회원가입 검증",
+  "scripts": {
+    "check": "node --check check.mjs && node --check signup-check.mjs",
+    "login": "node check.mjs",
+    "signup": "node signup-check.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@inquirer/prompts": "^8.7.2",
+    "aws-amplify": "^6.22.0",
+    "aws-jwt-verify": "^5.2.1"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=23.5.0 || ^22.13.0 || ^20.17.0"
+  }
+}
