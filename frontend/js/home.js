@@ -1,4 +1,8 @@
-requireLogin();
+import { requireLogin, logout } from "./auth.js";
+import { apiFetch } from "./api.js";
+import { isMockMode } from "./mock.js";
+
+await requireLogin();
 
 if (isMockMode()) {
   document.getElementById("mock-badge").style.display = "inline-block";
@@ -9,15 +13,7 @@ const emptyState = document.getElementById("empty-state");
 const userNameEl = document.getElementById("user-name-el");
 
 document.getElementById("logout-btn").addEventListener("click", async () => {
-  try {
-    await apiFetch("/api/auth/logout", {
-      method: "POST",
-      body: { refreshToken: getRefreshToken() },
-    });
-  } catch (e) {
-    // 무시하고 로컬 토큰만 정리
-  }
-  clearTokens();
+  await logout();
   window.location.href = "login.html";
 });
 

@@ -1,7 +1,8 @@
-// 개발용 목업 데이터. 백엔드 연결되면 이 파일은 쓰이지 않는다(mockMode가 꺼져 있으면 무시됨).
+// 개발용 목업 데이터. 백엔드(폴더/사진 API)가 준비되기 전까지 쓰는 임시 응답이다.
+// 로그인/로그아웃은 이제 Cognito가 직접 처리하므로 여기서 흉내내지 않는다 (auth.js 참고).
 // 페이지를 이동해도 만든 폴더/사진이 사라지지 않도록 localStorage에 저장해둔다.
 
-const MOCK_USER = {
+export const MOCK_USER = {
   userId: "mock-user-1",
   loginId: "tester",
   name: "테스트유저",
@@ -109,17 +110,21 @@ function mockError(message, status) {
   return err;
 }
 
-async function mockApiFetch(path, { method = "GET", body, isForm } = {}) {
-  const currentUserId = getUserId() || MOCK_USER.userId;
+export function isMockMode() {
+  try {
+    return localStorage.getItem("mockMode") === "1";
+  } catch (e) {
+    return false;
+  }
+}
+
+export async function mockApiFetch(path, { method = "GET", body, isForm } = {}) {
+  const currentUserId = MOCK_USER.userId;
   const [pathname, query] = path.split("?");
   const searchParams = new URLSearchParams(query || "");
 
   if (pathname === "/api/auth/me" && method === "GET") {
-    return mockDelay({ ...MOCK_USER, userId: currentUserId });
-  }
-
-  if (pathname === "/api/auth/logout" && method === "POST") {
-    return mockDelay({ message: "로그아웃되었습니다." });
+    return mockDelay({ ...MOCK_USER });
   }
 
   if (pathname === "/api/folders" && method === "GET") {
