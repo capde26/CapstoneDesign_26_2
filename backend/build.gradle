@@ -21,8 +21,15 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	implementation platform('software.amazon.awssdk:bom:2.39.3')
+	implementation 'software.amazon.awssdk:dynamodb'
+
 }
 
 tasks.named('test') {
 	useJUnitPlatform()
+
+	environment 'AWS_REGION', 'ap-northeast-2'
+    environment 'DYNAMODB_PHOTOS_TABLE_NAME', 'test-photo-table'
 }
+

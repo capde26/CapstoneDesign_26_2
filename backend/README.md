@@ -91,3 +91,46 @@ Docker 이미지 확인:
 ```bash
 docker images
 ```
+
+
+## Photo metadata
+
+사진 메타데이터는 DynamoDB Photo 테이블에 저장한다.
+
+- PK: `photoId`
+- GSI: `byFolderCreatedAt`
+  - Partition Key: `folderId`
+  - Sort Key: `createdAtPhotoId`
+  - Projection: `KEYS_ONLY`
+- `createdAtPhotoId` 형식: `UTC-createdAt#photoId`
+- 폴더 사진 조회 시 GSI에서 `photoId`를 조회한 뒤, Photo 원본 레코드를 다시 읽어 현재 상태와 권한을 확인한다.
+
+### Photo status
+
+사진 상태는 다음 두 값만 사용한다.
+
+- `PENDING`: 업로드 준비 후 S3 객체 검증이 완료되지 않은 상태
+- `READY`: S3 객체 검증이 완료된 상태
+
+정상적인 상태 전이는 다음과 같다.
+
+`PENDING` → S3 객체 검증 성공 → `READY`
+
+S3 객체 검증에 실패한 경우 `FAILED` 상태를 추가하지 않고,
+업로드된 S3 객체와 `PENDING` Photo 레코드를 삭제한다.
+
+`FAILED`, `DELETING` 등의 추가 상태는 사용하지 않는다.
+
+## AWS environment variables
+
+백엔드에서 사용하는 AWS 관련 환경변수는 다음과 같다.
+
+| 환경변수 | 용도 |
+| --- | --- |
+| `AWS_REGION` | AWS 리전 |
+| `S3_BUCKET_NAME` | 사진을 저장하는 S3 버킷 이름 |
+| `DYNAMODB_FOLDERS_TABLE_NAME` | Folder DynamoDB 테이블 이름 |
+| `DYNAMODB_PHOTOS_TABLE_NAME` | Photo DynamoDB 테이블 이름 |
+
+실제 AWS 자격증명이나 비밀값은 저장소에 커밋하지 않는다.
+배포 환경에서는 EC2 IAM Role의 임시 자격증명을 사용한다.
