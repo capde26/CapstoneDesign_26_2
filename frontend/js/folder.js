@@ -21,7 +21,6 @@ const currentUserId = await getCurrentUserId();
 const isFolderOwner = folderOwnerId && currentUserId && folderOwnerId === currentUserId;
 
 const folderTitleEl = document.getElementById("folder-title");
-const renameBtn = document.getElementById("rename-btn");
 const uploadBtn = document.getElementById("upload-btn");
 const grid = document.getElementById("photo-grid");
 const emptyState = document.getElementById("empty-state");
@@ -33,9 +32,7 @@ const PAGE_SIZE = 8;
 let totalPages = 1;
 
 folderTitleEl.textContent = folderNameFromQuery || "Photo";
-if (isFolderOwner) {
-  renameBtn.style.display = "inline-flex";
-} else {
+if (!isFolderOwner) {
   uploadBtn.style.display = "none";
 }
 
@@ -52,59 +49,16 @@ async function loadMe() {
 }
 loadMe();
 
-// ---------- 폴더 이름 수정 ----------
-const renameFolderModal = document.getElementById("rename-folder-modal-overlay");
-const renameFolderInput = document.getElementById("rename-folder-input");
-const renameFolderErrorEl = document.getElementById("rename-folder-error");
-const renameFolderSaveBtn = document.getElementById("rename-folder-save-btn");
-
-function openRenameFolderModal() {
-  renameFolderInput.value = folderTitleEl.textContent;
-  renameFolderErrorEl.textContent = "";
-  renameFolderModal.classList.remove("hidden");
-  renameFolderInput.focus();
-}
-
-function closeRenameFolderModal() {
-  renameFolderModal.classList.add("hidden");
-}
-
-renameBtn.addEventListener("click", openRenameFolderModal);
-document.getElementById("rename-folder-cancel-btn").addEventListener("click", closeRenameFolderModal);
-renameFolderModal.addEventListener("click", (e) => {
-  if (e.target === renameFolderModal) closeRenameFolderModal();
-});
-renameFolderInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") renameFolderSaveBtn.click();
-});
-
-renameFolderSaveBtn.addEventListener("click", async () => {
-  const newName = renameFolderInput.value.trim();
-  if (!newName) {
-    renameFolderErrorEl.textContent = "폴더 이름을 입력해주세요.";
-    return;
-  }
-
-  renameFolderSaveBtn.disabled = true;
-  try {
-    const data = await apiFetch(`/api/folders/${encodeURIComponent(folderId)}`, {
-      method: "PATCH",
-      body: { folderName: newName },
-    });
-    folderTitleEl.textContent = data.folderName || newName;
-    closeRenameFolderModal();
-  } catch (err) {
-    renameFolderErrorEl.textContent = err.message || "폴더 이름 수정에 실패했습니다.";
-  } finally {
-    renameFolderSaveBtn.disabled = false;
-  }
-});
-
 // ---------- 사진 목록 ----------
 function escapeHtml(str) {
   const div = document.createElement("div");
   div.textContent = str ?? "";
   return div.innerHTML;
+}
+
+// 백엔드가 status 필드를 내려주면 READY만 남기고, 아직 없으면(지금 mock) 그대로 다 보여준다.
+function filterReadyPhotos(photos) {
+  return (photos || []).filter((p) => p.status === undefined || p.status === "READY");
 }
 
 function renderPhotos(photos) {
@@ -119,7 +73,7 @@ function renderPhotos(photos) {
     const cell = document.createElement("div");
     cell.className = "photo-cell";
     cell.innerHTML = `
-      ${photo.isPublic === false ? `<span class="private-badge">비공개</span>` : ""}
+      ${photo.visibility === "PRIVATE" ? `<span class="private-badge">비공개</span>` : ""}
       <img src="${escapeHtml(photo.thumbnailUrl || photo.imageUrl)}" alt="" />
     `;
     cell.addEventListener("click", () => openPhotoModal(photo.photoId));
@@ -162,7 +116,7 @@ async function loadPhotos() {
     const data = await apiFetch(
       `/api/folders/${encodeURIComponent(folderId)}/photos?page=${currentPage}&size=${PAGE_SIZE}`
     );
-    renderPhotos(data.photos);
+    renderPhotos(filterReadyPhotos(data.photos));
     totalPages = data.totalPages || 1;
     renderPagination();
   } catch (err) {
@@ -185,7 +139,7 @@ const uploadLinkInput = document.getElementById("upload-link-input");
 const uploadPastedImageNameEl = document.getElementById("upload-pasted-image-name");
 const uploadErrorEl = document.getElementById("upload-error");
 const uploadSubmitBtn = document.getElementById("upload-submit-btn");
-let uploadVisibility = true;
+let uploadVisibility = "MEMBERS";
 let uploadMode = "file";
 let selectedUploadFile = null;
 let pastedImageFile = null;
@@ -204,7 +158,7 @@ uploadPopover.querySelectorAll(".visibility-toggle button").forEach((btn) => {
   btn.addEventListener("click", () => {
     uploadPopover.querySelectorAll(".visibility-toggle button").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
-    uploadVisibility = btn.dataset.visibility === "true";
+    uploadVisibility = btn.dataset.visibility;
   });
 });
 
@@ -273,13 +227,13 @@ uploadSubmitBtn.addEventListener("click", async () => {
     }
     body = new FormData();
     body.append("file", selectedUploadFile);
-    body.append("isPublic", uploadVisibility);
+    body.append("visibility", uploadVisibility);
     isForm = true;
   } else if (pastedImageFile) {
     // URL 텍스트가 아니라 이미지 자체를 붙여넣은 경우 -> 파일 업로드와 동일하게 전송
     body = new FormData();
     body.append("file", pastedImageFile);
-    body.append("isPublic", uploadVisibility);
+    body.append("visibility", uploadVisibility);
     isForm = true;
   } else {
     const imageUrl = uploadLinkInput.value.trim();
@@ -287,7 +241,7 @@ uploadSubmitBtn.addEventListener("click", async () => {
       uploadErrorEl.textContent = "이미지 URL을 입력하거나, 복사한 이미지를 붙여넣어주세요.";
       return;
     }
-    body = { imageUrl, isPublic: uploadVisibility };
+    body = { imageUrl, visibility: uploadVisibility };
     isForm = false;
   }
 
@@ -331,7 +285,7 @@ async function openPhotoModal(photoId) {
     photoModalImg.src = photo.imageUrl;
     photoModalImg.alt = photo.title || "";
     photoModalTitle.textContent = photo.title || "";
-    photoModalVisibility.textContent = photo.isPublic ? "공개" : "비공개";
+    photoModalVisibility.textContent = photo.visibility === "MEMBERS" ? "공개" : "비공개";
 
     const isOwner = currentUserId && photo.uploaderId === currentUserId;
     settingsWrap.style.display = isOwner ? "block" : "none";
@@ -388,7 +342,7 @@ const editPastedImageNameEl = document.getElementById("edit-pasted-image-name");
 const editErrorEl = document.getElementById("edit-error");
 const editSaveBtn = document.getElementById("edit-save-btn");
 
-let editVisibility = true;
+let editVisibility = "MEMBERS";
 let editUploadMode = "file";
 let editSelectedFile = null;
 let editPastedImageFile = null;
@@ -412,9 +366,9 @@ editPhotoBtn.addEventListener("click", () => {
   settingsMenu.classList.remove("open");
 
   resetEditUploadForm();
-  editVisibility = !!currentPhoto.isPublic;
+  editVisibility = currentPhoto.visibility;
   editVisibilityToggle.querySelectorAll("button").forEach((b) => {
-    b.classList.toggle("active", (b.dataset.visibility === "true") === editVisibility);
+    b.classList.toggle("active", b.dataset.visibility === editVisibility);
   });
 
   editModalOverlay.classList.remove("hidden");
@@ -428,7 +382,7 @@ editVisibilityToggle.querySelectorAll("button").forEach((btn) => {
   btn.addEventListener("click", () => {
     editVisibilityToggle.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
-    editVisibility = btn.dataset.visibility === "true";
+    editVisibility = btn.dataset.visibility;
   });
 });
 
@@ -484,19 +438,19 @@ editSaveBtn.addEventListener("click", async () => {
   if (editUploadMode === "file" && editSelectedFile) {
     body = new FormData();
     body.append("file", editSelectedFile);
-    body.append("isPublic", editVisibility);
+    body.append("visibility", editVisibility);
     isForm = true;
   } else if (editPastedImageFile) {
     body = new FormData();
     body.append("file", editPastedImageFile);
-    body.append("isPublic", editVisibility);
+    body.append("visibility", editVisibility);
     isForm = true;
   } else if (editUploadMode === "link" && editLinkInput.value.trim()) {
-    body = { imageUrl: editLinkInput.value.trim(), isPublic: editVisibility };
+    body = { imageUrl: editLinkInput.value.trim(), visibility: editVisibility };
     isForm = false;
   } else {
     // 이미지를 바꾸지 않고 공개 여부만 수정
-    body = { isPublic: editVisibility };
+    body = { visibility: editVisibility };
     isForm = false;
   }
 
