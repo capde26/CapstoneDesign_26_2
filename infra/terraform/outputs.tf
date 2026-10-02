@@ -99,3 +99,53 @@ output "cognito_issuer" {
   description = "JWT 발급자 주소"
   value       = "https://${aws_cognito_user_pool.main.endpoint}"
 }
+
+output "aws_region" {
+  description = "애플리케이션에서 사용할 AWS 리전"
+  value       = var.aws_region
+}
+
+output "dynamodb_folders_table_name" {
+  description = "폴더 메타데이터 테이블 이름"
+  value       = aws_dynamodb_table.folders.name
+}
+
+output "dynamodb_photos_table_name" {
+  description = "사진 메타데이터 테이블 이름"
+  value       = aws_dynamodb_table.photos.name
+}
+
+output "dynamodb_folders_table_arn" {
+  description = "백엔드 IAM 정책에 사용할 폴더 테이블 ARN"
+  value       = aws_dynamodb_table.folders.arn
+}
+
+output "dynamodb_photos_table_arn" {
+  description = "백엔드 IAM 정책에 사용할 사진 테이블 ARN"
+  value       = aws_dynamodb_table.photos.arn
+}
+
+output "dynamodb_photos_folder_index_arn" {
+  description = "백엔드 IAM 정책에 사용할 폴더별 사진 인덱스 ARN"
+  value       = "${aws_dynamodb_table.photos.arn}/index/byFolderCreatedAt"
+}
+
+output "s3_bucket_name" {
+  description = "백엔드 S3_BUCKET_NAME에 사용할 사진 버킷 이름"
+  value       = aws_s3_bucket.storage["photos"].id
+}
+
+output "s3_photos_bucket_arn" {
+  description = "사진 버킷 ARN"
+  value       = aws_s3_bucket.storage["photos"].arn
+}
+
+output "s3_audit_logs_bucket_name" {
+  description = "감사 로그 버킷 이름"
+  value       = aws_s3_bucket.storage["audit_logs"].id
+}
+
+output "s3_audit_logs_bucket_arn" {
+  description = "감사 로그 버킷 ARN"
+  value       = aws_s3_bucket.storage["audit_logs"].arn
+}

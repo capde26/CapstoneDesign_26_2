@@ -19,3 +19,4 @@ crash.*.log
 *.tfvars.json
 !*.tfvars.example
 backend.hcl
+.DS_Store

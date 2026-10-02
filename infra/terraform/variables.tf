@@ -75,3 +75,9 @@ variable "backend_port" {
     error_message = "포트는 1~65535 범위의 정수여야 합니다."
   }
 }
+
+variable "s3_allowed_origins" {
+  description = "사진 버킷에 브라우저 요청을 보낼 프론트 Origin"
+  type        = list(string)
+  default     = ["http://localhost:5500"]
+}
