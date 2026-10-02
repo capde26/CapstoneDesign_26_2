@@ -11,6 +11,7 @@ import {
   signIn as amplifySignIn,
   confirmSignIn,
   fetchAuthSession,
+  fetchUserAttributes,
   signOut as amplifySignOut,
   getCurrentUser,
 } from "aws-amplify/auth";
@@ -27,12 +28,36 @@ Amplify.configure({
 });
 
 // 이메일이 곧 Cognito 로그인 아이디(username)다 (docs/auth.md).
-export async function signup(email, password) {
+// 010-1234-5678 / 01012345678 -> +821012345678. 형식이 맞지 않으면 null.
+export function toE164KoreanPhone(input) {
+  const digits = String(input).replace(/[\s-]/g, "");
+  if (/^\+82\d{9,10}$/.test(digits)) return digits;
+  if (/^0\d{9,10}$/.test(digits)) return `+82${digits.slice(1)}`;
+  return null;
+}
+
+export async function signup(email, password, name, phoneNumberE164) {
   return amplifySignUp({
     username: email,
     password,
-    options: { userAttributes: { email } },
+    options: {
+      userAttributes: {
+        email,
+        name: name.trim(),
+        phone_number: phoneNumberE164,
+      },
+    },
   });
+}
+
+export async function getCurrentUserName() {
+  if (isMockMode()) return MOCK_USER.name;
+  try {
+    const attributes = await fetchUserAttributes();
+    return attributes.name || "";
+  } catch (e) {
+    return "";
+  }
 }
 
 export async function confirmSignupCode(email, code) {

@@ -1,4 +1,5 @@
 import { requireLogin, logout, getCurrentUserId } from "./auth.js";
+import { getCurrentUserName } from "./auth.js";
 import { apiFetch } from "./api.js";
 import { isMockMode } from "./mock.js";
 
@@ -46,8 +47,7 @@ document.getElementById("logout-btn").addEventListener("click", async () => {
 
 async function loadMe() {
   try {
-    const me = await apiFetch("/api/auth/me");
-    userNameEl.textContent = me.name || "";
+    userNameEl.textContent = await getCurrentUserName();
   } catch (e) {}
 }
 loadMe();
