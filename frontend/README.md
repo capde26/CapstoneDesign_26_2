@@ -2,7 +2,7 @@
 
 HTML/CSS/JS + Vite로 번들링하는 정적 프론트엔드입니다. (이슈 #3: 프로젝트 초기 설정 및 공통 화면 구성)
 
-> **스코프 안내**: 로그인/로그아웃(이슈 #11)은 Amplify Auth SDK로 Cognito와 직접 연동합니다 (`docs/auth.md` 참고, OAuth Hosted UI·콜백 방식 아님). 회원가입 화면(`signup.html`)은 아직 옛 커스텀 백엔드 API를 호출하도록 남아 있어 별도 이슈에서 Cognito `signUp`/`confirmSignUp`으로 다시 작성해야 합니다. 사진 도메인 모델(현재는 폴더 여러 개)은 이슈 #16/#22/#23에서 "내 사진 목록 + 회원 공개 사진" 구조에 맞게 다시 정리될 예정입니다.
+> **스코프 안내**: 로그인/로그아웃(이슈 #11)은 Amplify Auth SDK로 Cognito와 직접 연동합니다 (`docs/auth.md` 참고, OAuth Hosted UI·콜백 방식 아님). 회원가입 화면(`signup.html`)은 아직 옛 커스텀 백엔드 API를 호출하도록 남아 있어 별도 이슈에서 Cognito `signUp`/`confirmSignUp`으로 다시 작성해야 합니다. 업로드(presigned URL)·다운로드 URL 발급은 이슈 #22/#18에서 실제 스펙에 맞게 다시 정리될 예정입니다.
 
 ## 실행 방법
 
@@ -63,22 +63,21 @@ Amplify Auth SDK로 Cognito User Pool에 직접 로그인합니다 (`USER_SRP_AU
 
 ## 참고: 현재 임시 API 스펙 (재정리 예정)
 
-아래는 지금 화면이 기대하고 있는 임시 스펙입니다(로그인/로그아웃 제외, 이제 Cognito 직접 연동). 이슈 #16·#22(presigned URL 업로드)·#23이 진행되면 이 표는 실제 백엔드 스펙에 맞게 다시 작성됩니다.
+로그인/로그아웃은 이제 Cognito 직접 연동이라 아래 표에서 제외했습니다. 사진 관련 엔드포인트(상세/목록/업로드/수정)는 백엔드 팀이 공유한 스펙을 반영한 것이고, 폴더는 **사용자당 1개**(folderId = 사용자 Cognito sub, 폴더 이름 = 사용자명)로 확정되어 폴더 생성/이름수정 기능은 없습니다. 폴더 목록(`GET /api/folders`)은 모든 유저의 폴더를 반환하며 응답은 `folderId, folderName, ownerId, ownerName, thumbnailUrl`입니다.
 
 | 기능 | Method | Endpoint | Auth |
 |---|---|---|---|
 | 로그인 상태 확인 (프로필) | GET | `/api/auth/me` | USER |
-| 폴더 목록 조회 | GET | `/api/folders` | USER |
-| 폴더 생성 | POST | `/api/folders` | USER |
-| 폴더 이름 수정 | PATCH | `/api/folders/{folderId}` | USER (소유자만) |
+| 폴더 목록 조회 (모든 유저 폴더) | GET | `/api/folders` | USER |
 | 폴더 내 사진 목록 조회 | GET | `/api/folders/{folderId}/photos?page=&size=` | USER |
 | 사진 상세 조회 | GET | `/api/photos/{photoId}` | USER |
 | 사진 업로드 (파일) | POST | `/api/folders/{folderId}/photos` (multipart, `file`) | USER |
 | 사진 업로드 (링크) | POST | `/api/folders/{folderId}/photos` (JSON, `imageUrl`) | USER |
-| 사진 수정 (공개 여부, 이미지 교체) | PATCH | `/api/photos/{photoId}` (multipart `file` 또는 JSON `imageUrl`/`isPublic`만) | USER (소유자만) |
+| 사진 수정 (공개 범위, 이미지 교체) | PATCH | `/api/photos/{photoId}` (multipart `file` 또는 JSON `imageUrl`/`visibility`만) | USER (소유자만) |
 | 사진 삭제 | DELETE | `/api/photos/{photoId}` | USER (소유자만) |
 
-- 사용자는 폴더를 여러 개 만들 수 있지만, 공개/비공개(`isPublic`)는 폴더 단위가 아니라 **사진 단위**로만 설정됩니다.
-- 사진 수정/삭제는 업로더 본인만 가능하고, 제3자는 `isPublic=true`인 사진만 조회할 수 있어야 합니다.
+- 공개 범위는 `visibility` 필드(`"PRIVATE"` / `"MEMBERS"`)로 관리합니다. 폴더 단위가 아니라 **사진 단위**로 설정됩니다.
+- 사진은 `status` 필드(`"READY"` 등)를 가지며, 본인 폴더에서도 `READY` 상태인 사진만 보여줘야 합니다.
+- 사진 수정/삭제는 업로더 본인만 가능하고, 제3자는 `visibility: "MEMBERS"`인 사진만 조회할 수 있어야 합니다.
 - 남의 폴더에 들어갔을 땐 업로드 버튼 자체가 보이지 않습니다(프론트에서 `ownerId`로 판단 — 서버 권한 검사를 대체하지 않으니 백엔드에서도 반드시 403 처리 필요).
-- `GET /api/folders`의 `thumbnailUrl`은 그 폴더의 가장 최근 공개 사진이어야 합니다. 공개 사진이 없으면 빈 값.
+- `GET /api/folders`의 `thumbnailUrl`은 그 폴더의 가장 최근 공개(`visibility: "MEMBERS"`) 사진이어야 합니다. 없으면 빈 값.
