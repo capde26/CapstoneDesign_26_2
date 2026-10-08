@@ -1,4 +1,4 @@
-import { requireLogin, logout, getCurrentUserId } from "./auth.js";
+import { requireLogin, logout, getCurrentUserId, getCurrentUserName } from "./auth.js";
 import { apiFetch } from "./api.js";
 import { isMockMode } from "./mock.js";
 
@@ -68,8 +68,7 @@ function renderFolders(folders, currentUserId) {
 
 async function loadMe() {
   try {
-    const me = await apiFetch("/api/auth/me");
-    userNameEl.textContent = me.name || "";
+    userNameEl.textContent = await getCurrentUserName();
   } catch (e) {
     // 상단 이름 표시 실패는 무시
   }

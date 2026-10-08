@@ -1,7 +1,7 @@
 // Cognito 자가 가입 (docs/auth.md): 이메일 = 로그인 아이디.
 // signUp -> 이메일 인증 코드 수신 -> confirmSignUp -> 로그인.
 
-import { isLoggedIn, signup, confirmSignupCode, resendSignupCode } from "./auth.js";
+import { isLoggedIn, signup, confirmSignupCode, resendSignupCode, toE164KoreanPhone } from "./auth.js";
 
 if (await isLoggedIn()) {
   window.location.href = "home.html";
@@ -42,7 +42,17 @@ signupForm.addEventListener("submit", async (e) => {
 
   const email = emailInput.value.trim();
   const password = passwordInput.value;
+  const name = document.getElementById("name").value.trim();
+  const phoneNumberE164 = toE164KoreanPhone(document.getElementById("phoneNumber").value);
 
+  if (!name) {
+    formError.textContent = "이름을 입력해주세요.";
+    return;
+  }
+  if (!phoneNumberE164) {
+    formError.textContent = "전화번호 형식이 올바르지 않습니다. (예: 010-1234-5678)";
+    return;
+  }
   if (password !== passwordConfirmInput.value) {
     formError.textContent = "비밀번호가 일치하지 않습니다.";
     return;
@@ -50,7 +60,7 @@ signupForm.addEventListener("submit", async (e) => {
 
   submitBtn.disabled = true;
   try {
-    await signup(email, password);
+    await signup(email, password, name, phoneNumberE164);
     pendingEmail = email;
     signupForm.classList.add("hidden");
     confirmForm.classList.remove("hidden");
