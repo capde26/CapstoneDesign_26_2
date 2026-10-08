@@ -1,5 +1,4 @@
-import { requireLogin, logout } from "./auth.js";
-import { getCurrentUserName } from "./auth.js";
+import { requireLogin, logout, getCurrentUserId, getCurrentUserName } from "./auth.js";
 import { apiFetch } from "./api.js";
 import { isMockMode } from "./mock.js";
 
@@ -24,16 +23,23 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
-function renderFolders(folders) {
+function renderFolders(folders, currentUserId) {
   grid.innerHTML = "";
 
   if (!folders || folders.length === 0) {
+    emptyState.textContent = "아직 표시할 갤러리가 없습니다.";
     emptyState.style.display = "block";
     return;
   }
   emptyState.style.display = "none";
 
-  folders.forEach((folder) => {
+  // 내 갤러리를 맨 앞에 둔다.
+  const sorted = [...folders].sort(
+    (a, b) => Number(b.ownerId === currentUserId) - Number(a.ownerId === currentUserId)
+  );
+
+  sorted.forEach((folder) => {
+    const isMine = !!currentUserId && folder.ownerId === currentUserId;
     const card = document.createElement("div");
     card.className = "folder-card";
     card.innerHTML = `
@@ -41,14 +47,12 @@ function renderFolders(folders) {
         ${
           folder.thumbnailUrl
             ? `<img src="${escapeHtml(folder.thumbnailUrl)}" alt="${escapeHtml(folder.folderName)}" />`
-            : ""
+            : `<div class="thumb-placeholder">🖼</div>`
         }
-        <span class="count-badge">${folder.photoCount ?? 0}</span>
+        ${isMine ? `<span class="mine-badge">내 갤러리</span>` : ""}
       </div>
       <div class="meta">
-        <div class="folder-name">${escapeHtml(folder.folderName)}</div>
-        <div class="folder-date">${escapeHtml(folder.ownerName || "")}</div>
-      </div>
+        <div class="folder-name">${escapeHtml(folder.folderName)}</div>      </div>
     `;
     card.addEventListener("click", () => {
       const query = new URLSearchParams({
@@ -71,62 +75,18 @@ async function loadMe() {
 }
 
 async function loadFolders() {
+  grid.innerHTML = "";
+  emptyState.textContent = "불러오는 중...";
+  emptyState.style.display = "block";
   try {
-    const data = await apiFetch("/api/folders");
-    renderFolders(data.folders || data);
+    const [data, currentUserId] = await Promise.all([apiFetch("/api/folders"), getCurrentUserId()]);
+    renderFolders(data.folders || data, currentUserId);
   } catch (err) {
     grid.innerHTML = "";
     emptyState.textContent = err.message || "폴더 목록을 불러오지 못했습니다.";
     emptyState.style.display = "block";
   }
 }
-
-const newFolderModal = document.getElementById("new-folder-modal-overlay");
-const newFolderNameInput = document.getElementById("new-folder-name");
-const newFolderErrorEl = document.getElementById("new-folder-error");
-const newFolderCreateBtn = document.getElementById("new-folder-create-btn");
-
-function openNewFolderModal() {
-  newFolderNameInput.value = "";
-  newFolderErrorEl.textContent = "";
-  newFolderModal.classList.remove("hidden");
-  newFolderNameInput.focus();
-}
-
-function closeNewFolderModal() {
-  newFolderModal.classList.add("hidden");
-}
-
-document.getElementById("new-folder-btn").addEventListener("click", openNewFolderModal);
-document.getElementById("new-folder-cancel-btn").addEventListener("click", closeNewFolderModal);
-newFolderModal.addEventListener("click", (e) => {
-  if (e.target === newFolderModal) closeNewFolderModal();
-});
-newFolderNameInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") newFolderCreateBtn.click();
-});
-
-newFolderCreateBtn.addEventListener("click", async () => {
-  const folderName = newFolderNameInput.value.trim();
-  if (!folderName) {
-    newFolderErrorEl.textContent = "폴더 이름을 입력해주세요.";
-    return;
-  }
-
-  newFolderCreateBtn.disabled = true;
-  try {
-    await apiFetch("/api/folders", {
-      method: "POST",
-      body: { folderName },
-    });
-    closeNewFolderModal();
-    loadFolders();
-  } catch (err) {
-    newFolderErrorEl.textContent = err.message || "폴더 생성에 실패했습니다.";
-  } finally {
-    newFolderCreateBtn.disabled = false;
-  }
-});
 
 loadMe();
 loadFolders();
