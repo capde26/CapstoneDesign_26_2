@@ -4,6 +4,7 @@ public class Photo {
 
     private String photoId;
     private String ownerId;
+    private String uploaderId;
     private String folderId;
     private String objectKey;
 
@@ -22,6 +23,7 @@ public class Photo {
     public Photo(
             String photoId,
             String ownerId,
+            String uploaderId,
             String folderId,
             String objectKey,
             PhotoVisibility visibility,
@@ -33,6 +35,7 @@ public class Photo {
     ) {
         this.photoId = photoId;
         this.ownerId = ownerId;
+        this.uploaderId = uploaderId;
         this.folderId = folderId;
         this.objectKey = objectKey;
         this.visibility = visibility;
@@ -57,6 +60,14 @@ public class Photo {
 
     public void setOwnerId(String ownerId) {
         this.ownerId = ownerId;
+    }
+
+    public String getUploaderId() {
+        return uploaderId;
+    }
+
+    public void setUploaderId(String uploaderId) {
+        this.uploaderId = uploaderId;
     }
 
     public String getFolderId() {

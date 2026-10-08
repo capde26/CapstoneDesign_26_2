@@ -44,6 +44,7 @@ public class PhotoRepository {
 
         item.put("photoId", stringValue(photo.getPhotoId()));
         item.put("ownerId", stringValue(photo.getOwnerId()));
+        item.put("uploaderId", stringValue(photo.getUploaderId()));
         item.put("folderId", stringValue(photo.getFolderId()));
         item.put("objectKey", stringValue(photo.getObjectKey()));
         item.put("visibility", stringValue(photo.getVisibility().name()));
@@ -105,6 +106,7 @@ public class PhotoRepository {
         return new Photo(
                 item.get("photoId").s(),
                 item.get("ownerId").s(),
+                item.get("uploaderId").s(),
                 item.get("folderId").s(),
                 item.get("objectKey").s(),
                 PhotoVisibility.valueOf(item.get("visibility").s()),

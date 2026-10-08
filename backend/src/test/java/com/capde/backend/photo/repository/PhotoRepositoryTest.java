@@ -47,6 +47,7 @@ class PhotoRepositoryTest {
                 "photo-123",
                 "user-123",
                 "user-123",
+                "user-123",
                 "user-123/photo-123",
                 PhotoVisibility.PRIVATE,
                 PhotoStatus.PENDING,
@@ -71,6 +72,7 @@ class PhotoRepositoryTest {
         assertEquals("test-photo-table", request.tableName());
         assertEquals("photo-123", request.item().get("photoId").s());
         assertEquals("user-123", request.item().get("ownerId").s());
+        assertEquals("user-123", request.item().get("uploaderId").s());
         assertEquals("user-123", request.item().get("folderId").s());
         assertEquals("user-123/photo-123", request.item().get("objectKey").s());
         assertEquals("PRIVATE", request.item().get("visibility").s());
@@ -87,23 +89,30 @@ class PhotoRepositoryTest {
         );
     }
     @Test
-    void findByIdReturnsPhoto() {
-        Map<String, AttributeValue> item = Map.of(
-                "photoId", AttributeValue.builder().s("photo-123").build(),
-                "ownerId", AttributeValue.builder().s("user-123").build(),
-                "folderId", AttributeValue.builder().s("user-123").build(),
-                "objectKey", AttributeValue.builder().s("user-123/photo-123").build(),
-                "visibility", AttributeValue.builder().s("PRIVATE").build(),
-                "status", AttributeValue.builder().s("READY").build(),
-                "contentType", AttributeValue.builder().s("image/jpeg").build(),
-                "size", AttributeValue.builder().n("1024").build(),
-                "createdAt", AttributeValue.builder()
-                        .s("2026-10-02T12:00:00Z")
-                        .build(),
-                "createdAtPhotoId", AttributeValue.builder()
-                        .s("2026-10-02T12:00:00Z#photo-123")
-                        .build()
-        );
+void findByIdReturnsPhoto() {
+        Map<String, AttributeValue> item = Map.ofEntries(
+            Map.entry("photoId", AttributeValue.builder().s("photo-123").build()),
+            Map.entry("ownerId", AttributeValue.builder().s("user-123").build()),
+            Map.entry("uploaderId", AttributeValue.builder().s("user-123").build()),
+            Map.entry("folderId", AttributeValue.builder().s("user-123").build()),
+            Map.entry("objectKey", AttributeValue.builder().s("user-123/photo-123").build()),
+            Map.entry("visibility", AttributeValue.builder().s("PRIVATE").build()),
+            Map.entry("status", AttributeValue.builder().s("READY").build()),
+            Map.entry("contentType", AttributeValue.builder().s("image/jpeg").build()),
+            Map.entry("size", AttributeValue.builder().n("1024").build()),
+            Map.entry(
+                    "createdAt",
+                    AttributeValue.builder()
+                            .s("2026-10-02T12:00:00Z")
+                            .build()
+            ),
+            Map.entry(
+                    "createdAtPhotoId",
+                    AttributeValue.builder()
+                            .s("2026-10-02T12:00:00Z#photo-123")
+                            .build()
+            )
+    );
 
         when(dynamoDbClient.getItem(any(GetItemRequest.class)))
                 .thenReturn(
@@ -117,6 +126,7 @@ class PhotoRepositoryTest {
 
         assertEquals("photo-123", result.getPhotoId());
         assertEquals("user-123", result.getOwnerId());
+        assertEquals("user-123", result.getUploaderId());
         assertEquals("user-123", result.getFolderId());
         assertEquals("user-123/photo-123", result.getObjectKey());
         assertEquals(PhotoVisibility.PRIVATE, result.getVisibility());
@@ -153,7 +163,7 @@ class PhotoRepositoryTest {
         when(dynamoDbClient.query(any(QueryRequest.class)))
                 .thenReturn(
                         QueryResponse.builder()
-                                .items(firstItem, secondItem)
+                                .items(List.of(firstItem, secondItem))
                                 .build()
                 );
 

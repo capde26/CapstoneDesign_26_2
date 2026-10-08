@@ -45,10 +45,13 @@ http://localhost:8080/health
 ## 공통 오류 응답
 
 백엔드에서 처리되지 않은 오류가 발생하면 다음 형식으로 응답:
+
 {
-  "code": "INTERNAL_SERVER_ERROR",
   "message": "서버 내부 오류가 발생했습니다."
 }
+
+기본 오류 응답은 message만 사용하며,
+프론트 동작 구분이 필요한 일부 오류에서만 code를 함께 사용한다.
 
 ## Docker 실행
 
@@ -97,6 +100,18 @@ docker images
 
 사진 메타데이터는 DynamoDB Photo 테이블에 저장한다.
 
+- `photoId`: 사진 ID
+- `ownerId`: 사진 소유자의 Cognito sub
+- `uploaderId`: 실제 사진을 업로드한 사용자의 Cognito sub
+- `folderId`: 사진이 속한 폴더 ID
+- `objectKey`: S3 객체 키
+- `visibility`: `PRIVATE` 또는 `MEMBERS`
+- `status`: `PENDING` 또는 `READY`
+- `contentType`: 파일 MIME 타입
+- `size`: 파일 크기
+- `createdAt`: 생성 시각
+- `createdAtPhotoId`: GSI 정렬용 값
+
 - PK: `photoId`
 - GSI: `byFolderCreatedAt`
   - Partition Key: `folderId`
@@ -120,6 +135,8 @@ S3 객체 검증에 실패한 경우 `FAILED` 상태를 추가하지 않고,
 업로드된 S3 객체와 `PENDING` Photo 레코드를 삭제한다.
 
 `FAILED`, `DELETING` 등의 추가 상태는 사용하지 않는다.
+폴더 사진 목록 조회 시 `READY` 사진만 반환한다.
+`PENDING` 사진은 응답에서 제외하며, 생성 후 10분이 지난 `PENDING`은 해당 조회 시점에 정리한다.
 
 ## AWS environment variables
 
