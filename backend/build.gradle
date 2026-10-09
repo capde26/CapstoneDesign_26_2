@@ -23,6 +23,7 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	implementation platform('software.amazon.awssdk:bom:2.39.3')
 	implementation 'software.amazon.awssdk:dynamodb'
+	implementation 'software.amazon.awssdk:s3'
 	implementation 'org.springframework.boot:spring-boot-starter-security'
 	implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
 
@@ -33,5 +34,8 @@ tasks.named('test') {
 
 	environment 'AWS_REGION', 'ap-northeast-2'
     environment 'DYNAMODB_PHOTOS_TABLE_NAME', 'test-photo-table'
+	environment 'DYNAMODB_FOLDERS_TABLE_NAME', 'test-folder-table'
+    environment 'S3_BUCKET_NAME', 'test-photo-bucket'
+
 }
 
