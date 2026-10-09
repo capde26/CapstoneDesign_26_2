@@ -20,6 +20,27 @@ resource "aws_apigatewayv2_vpc_link" "backend" {
 resource "aws_apigatewayv2_api" "backend" {
   name          = "${local.network_name}-api"
   protocol_type = "HTTP"
+
+  cors_configuration {
+    allow_origins = var.api_allowed_origins
+
+    allow_methods = [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE",
+      "OPTIONS",
+    ]
+
+    allow_headers = [
+      "authorization",
+      "content-type",
+    ]
+
+    allow_credentials = false
+    max_age           = 300
+  }
 }
 
 # VPC Link를 통해 ALB 리스너에 요청 전달
