@@ -2,68 +2,73 @@ package com.capde.backend.common.exception;
 
 import com.capde.backend.photo.PhotoUploadException;
 import com.capde.backend.photo.PhotoListException;
+import com.capde.backend.photo.PhotoAccessException;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 
-
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-
-    @ExceptionHandler(HttpMessageNotReadableException.class)
+        @ExceptionHandler(HttpMessageNotReadableException.class)
         public ResponseEntity<ErrorResponse> handleHttpMessageNotReadableException(
-                HttpMessageNotReadableException e
-        ) {
-        ErrorResponse response =
-                new ErrorResponse(null, "요청 형식이 올바르지 않습니다.");
+                        HttpMessageNotReadableException e) {
+                ErrorResponse response = new ErrorResponse(null, "요청 형식이 올바르지 않습니다.");
 
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(response);
+                return ResponseEntity
+                                .status(HttpStatus.BAD_REQUEST)
+                                .body(response);
         }
-    @ExceptionHandler(PhotoUploadException.class)
-    public ResponseEntity<ErrorResponse> handlePhotoUploadException(
-            PhotoUploadException e
-    ) {
-        ErrorResponse response = new ErrorResponse(
-                e.getCode(),
-                e.getMessage()
-        );
 
-        return ResponseEntity
-                .status(e.getStatus())
-                .body(response);
-    }
+        @ExceptionHandler(PhotoUploadException.class)
+        public ResponseEntity<ErrorResponse> handlePhotoUploadException(
+                        PhotoUploadException e) {
+                ErrorResponse response = new ErrorResponse(
+                                e.getCode(),
+                                e.getMessage());
 
+                return ResponseEntity
+                                .status(e.getStatus())
+                                .body(response);
+        }
 
-    @ExceptionHandler(PhotoListException.class)
-    public ResponseEntity<ErrorResponse> handlePhotoListException(
-                PhotoListException e
-    ) {
-        ErrorResponse response = new ErrorResponse(
-                null,
-                e.getMessage()
-        );
+        @ExceptionHandler(PhotoListException.class)
+        public ResponseEntity<ErrorResponse> handlePhotoListException(
+                        PhotoListException e) {
+                ErrorResponse response = new ErrorResponse(
+                                null,
+                                e.getMessage());
 
-        return ResponseEntity
-                .status(e.getStatus())
-                .body(response);
-    }
+                return ResponseEntity
+                                .status(e.getStatus())
+                                .body(response);
+        }
 
+        @ExceptionHandler(Exception.class)
+        public ResponseEntity<ErrorResponse> handleException(Exception e) {
 
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponse> handleException(Exception e) {
+                ErrorResponse response = new ErrorResponse(
+                                null,
+                                "서버 내부 오류가 발생했습니다.");
 
-        ErrorResponse response = new ErrorResponse(
-                null,
-                "서버 내부 오류가 발생했습니다."
-        );
+                return ResponseEntity
+                                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                                .body(response);
+        }
 
-        return ResponseEntity
-                .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(response);
-    }
+        @ExceptionHandler(PhotoAccessException.class)
+        public ResponseEntity<ErrorResponse> handlePhotoAccessException(
+                        PhotoAccessException e) {
+                ErrorResponse response = new ErrorResponse(
+                                null,
+                                e.getMessage());
+
+                return ResponseEntity
+                                .status(e.getStatus())
+                                .body(response);
+        }
+
 }
