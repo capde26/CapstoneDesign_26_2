@@ -81,3 +81,13 @@ variable "s3_allowed_origins" {
   type        = list(string)
   default     = ["http://localhost:5500"]
 }
+
+variable "backend_ami_id" {
+  description = "백엔드 EC2용 Amazon Linux 2023 x86_64 AMI ID"
+  type        = string
+
+  validation {
+    condition     = can(regex("^ami-[0-9a-f]+$", var.backend_ami_id))
+    error_message = "유효한 AMI ID를 입력해야 합니다."
+  }
+}
