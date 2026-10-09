@@ -172,6 +172,78 @@ export async function mockApiFetch(path, { method = "GET", body, isForm } = {}) 
     return mockDelay({ photoId: newPhoto.photoId, imageUrl: newPhoto.imageUrl });
   }
 
+  // 업로드 준비: 사진 레코드를 PENDING으로 만들고 presigned 업로드 URL을 발급한 것처럼 응답한다.
+  m = pathname.match(/^\/api\/folders\/([^/]+)\/photos\/prepare$/);
+  if (m && method === "POST") {
+    const folderId = m[1];
+    const folder = mockFolders.find((f) => f.folderId === folderId);
+    if (!folder) throw mockError("폴더를 찾을 수 없습니다.", 404);
+    if (folder.ownerId !== currentUserId) throw mockError("본인 폴더에만 업로드할 수 있습니다.", 403);
+    const payload = body || {};
+    const photoId = "p" + Date.now();
+    mockPhotos[folderId] = mockPhotos[folderId] || [];
+    mockPhotos[folderId].unshift({
+      photoId,
+      folderId,
+      imageUrl: "",
+      thumbnailUrl: "",
+      title: payload.title || "",
+      visibility: payload.visibility === "PRIVATE" ? "PRIVATE" : "MEMBERS",
+      status: "PENDING",
+      uploaderId: currentUserId,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+    saveMockState();
+    return mockDelay({ photoId, uploadUrl: "mock://put/" + photoId });
+  }
+
+  // 업로드 완료: PENDING 사진을 READY로 바꾼다. 이미지가 없으면(파일 내용 미보관) 플레이스홀더를 넣는다.
+  m = pathname.match(/^\/api\/photos\/([^/]+)\/complete$/);
+  if (m && method === "POST") {
+    const photo = findMockPhoto(m[1]);
+    if (!photo) throw mockError("사진을 찾을 수 없습니다.", 404);
+    if (photo.uploaderId !== currentUserId) throw mockError("본인 사진만 완료할 수 있습니다.", 403);
+    if (photo.status === "READY") throw mockError("이미 완료된 사진입니다.", 409);
+    if (!photo.imageUrl) {
+      photo.imageUrl = `https://picsum.photos/seed/${photo.photoId}/800/600`;
+      photo.thumbnailUrl = photo.imageUrl;
+    }
+    photo.status = "READY";
+    photo.updatedAt = new Date().toISOString();
+    refreshFolderThumbnail(photo.folderId);
+    saveMockState();
+    return mockDelay({ photoId: photo.photoId, status: "READY" });
+  }
+
+  // URL 이미지 업로드: 한 번에 READY 상태로 생성한다.
+  m = pathname.match(/^\/api\/folders\/([^/]+)\/photos\/url$/);
+  if (m && method === "POST") {
+    const folderId = m[1];
+    const folder = mockFolders.find((f) => f.folderId === folderId);
+    if (!folder) throw mockError("폴더를 찾을 수 없습니다.", 404);
+    if (folder.ownerId !== currentUserId) throw mockError("본인 폴더에만 업로드할 수 있습니다.", 403);
+    const payload = body || {};
+    if (!payload.imageUrl) throw mockError("이미지 URL이 필요합니다.", 400);
+    const photoId = "p" + Date.now();
+    mockPhotos[folderId] = mockPhotos[folderId] || [];
+    mockPhotos[folderId].unshift({
+      photoId,
+      folderId,
+      imageUrl: payload.imageUrl,
+      thumbnailUrl: payload.imageUrl,
+      title: payload.title || "",
+      visibility: payload.visibility === "PRIVATE" ? "PRIVATE" : "MEMBERS",
+      status: "READY",
+      uploaderId: currentUserId,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+    refreshFolderThumbnail(folderId);
+    saveMockState();
+    return mockDelay({ photoId, status: "READY" });
+  }
+
   m = pathname.match(/^\/api\/photos\/([^/]+)\/download-url$/);
   if (m && method === "GET") {
     const photo = findMockPhoto(m[1]);
@@ -218,4 +290,15 @@ export async function mockApiFetch(path, { method = "GET", body, isForm } = {}) 
   }
 
   throw mockError(`[MOCK] 처리되지 않은 요청: ${method} ${pathname}`, 501);
+}
+
+// 실제 S3 PUT 대신, 업로드한 파일 내용을 해당 사진에 보관해 미리보기·목록에 보이게 한다.
+export async function mockStashUploadedImage(photoId, file) {
+  const dataUrl = await fileToDataUrl(file);
+  const photo = findMockPhoto(photoId);
+  if (photo) {
+    photo.imageUrl = dataUrl;
+    photo.thumbnailUrl = dataUrl;
+    saveMockState();
+  }
 }

@@ -1,7 +1,7 @@
 import { requireLogin, logout, getCurrentUserId } from "./auth.js";
 import { getCurrentUserName } from "./auth.js";
 import { apiFetch } from "./api.js";
-import { isMockMode } from "./mock.js";
+import { isMockMode, mockStashUploadedImage } from "./mock.js";
 
 await requireLogin();
 
@@ -90,20 +90,92 @@ loadPhotos();
 
 // ---------- 업로드 ----------
 const uploadPopover = document.getElementById("upload-popover");
+const uploadInputArea = document.getElementById("upload-input-area");
 const uploadTabs = document.getElementById("upload-tabs");
 const uploadFilePanel = document.getElementById("upload-file-panel");
 const uploadLinkPanel = document.getElementById("upload-link-panel");
 const uploadDrop = document.getElementById("upload-drop");
 const uploadFileInput = document.getElementById("upload-file-input");
-const uploadFilenameEl = document.getElementById("upload-filename");
 const uploadLinkInput = document.getElementById("upload-link-input");
-const uploadPastedImageNameEl = document.getElementById("upload-pasted-image-name");
+const uploadStaged = document.getElementById("upload-staged");
+const uploadStagedThumb = document.getElementById("upload-staged-thumb");
+const uploadStagedLabel = document.getElementById("upload-staged-label");
+const uploadStagedRemove = document.getElementById("upload-staged-remove");
 const uploadErrorEl = document.getElementById("upload-error");
+const uploadStatusEl = document.getElementById("upload-status");
 const uploadSubmitBtn = document.getElementById("upload-submit-btn");
 let uploadVisibility = "MEMBERS";
 let uploadMode = "file";
-let selectedUploadFile = null;
-let pastedImageFile = null;
+// 한 번에 1장만. 선택된 이미지 하나를 들고 있는다: { kind: "file" | "url", file?, url?, label, thumb }
+let staged = null;
+
+const ALLOWED_UPLOAD_TYPES = ["image/jpeg", "image/png"];
+const MAX_UPLOAD_SIZE = 10 * 1024 * 1024; // 10MB
+
+function validateImageFile(file) {
+  if (!ALLOWED_UPLOAD_TYPES.includes(file.type)) return "JPEG 또는 PNG 이미지만 업로드할 수 있습니다.";
+  if (file.size > MAX_UPLOAD_SIZE) return "파일 크기는 10MB 이하여야 합니다.";
+  return null;
+}
+
+function setUploadStatus(text) {
+  uploadStatusEl.textContent = text;
+}
+
+function renderStaged() {
+  if (staged) {
+    uploadInputArea.style.display = "none";
+    uploadStaged.style.display = "flex";
+    uploadStagedThumb.src = staged.thumb;
+    uploadStagedLabel.textContent = staged.label;
+  } else {
+    uploadInputArea.style.display = "block";
+    uploadStaged.style.display = "none";
+    uploadStagedThumb.removeAttribute("src");
+  }
+}
+
+function stageFile(file, label) {
+  const invalid = validateImageFile(file);
+  if (invalid) {
+    uploadErrorEl.textContent = invalid;
+    uploadFileInput.value = "";
+    return;
+  }
+  clearStaged();
+  staged = { kind: "file", file, label: label || file.name || "image", thumb: URL.createObjectURL(file) };
+  uploadErrorEl.textContent = "";
+  renderStaged();
+}
+
+function stageUrl(url) {
+  clearStaged();
+  staged = { kind: "url", url, label: url, thumb: url };
+  uploadErrorEl.textContent = "";
+  renderStaged();
+}
+
+function clearStaged() {
+  if (staged && staged.kind === "file" && staged.thumb) URL.revokeObjectURL(staged.thumb);
+  staged = null;
+  uploadFileInput.value = "";
+  uploadLinkInput.value = "";
+  renderStaged();
+}
+
+// presigned URL로 S3에 직접 전송. mock 모드에서는 실제 S3가 없으므로 파일 내용을 저장소에 보관한다.
+async function putFileToUrl(uploadUrl, photoId, file) {
+  if (isMockMode()) {
+    await mockStashUploadedImage(photoId, file);
+    return;
+  }
+  const res = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Type": file.type },
+    body: file,
+  });
+  if (!res.ok) throw new Error("사진 전송에 실패했습니다.");
+}
 
 uploadBtn.addEventListener("click", () => {
   uploadPopover.classList.toggle("hidden");
@@ -134,90 +206,87 @@ uploadTabs.querySelectorAll("button").forEach((btn) => {
   });
 });
 
+uploadStagedRemove.addEventListener("click", clearStaged);
+
 uploadDrop.addEventListener("click", () => uploadFileInput.click());
 uploadFileInput.addEventListener("change", () => {
-  selectedUploadFile = uploadFileInput.files[0] || null;
-  uploadFilenameEl.textContent = selectedUploadFile ? selectedUploadFile.name : "";
+  const file = uploadFileInput.files[0];
+  if (file) stageFile(file, file.name);
 });
 
-// 인터넷에서 이미지를 "복사"해서 링크 입력창에 그대로 붙여넣는 경우(URL 텍스트가 아니라 이미지 데이터) 처리
+// 이미지 데이터를 붙여넣은 경우(URL 텍스트가 아님)는 파일 선택과 동일하게 처리한다.
 uploadLinkInput.addEventListener("paste", (e) => {
   const items = e.clipboardData && e.clipboardData.items;
   if (!items) return;
-
   for (const item of items) {
     if (item.type && item.type.startsWith("image/")) {
       e.preventDefault();
       const file = item.getAsFile();
-      if (file) {
-        pastedImageFile = file;
-        uploadLinkInput.value = "";
-        uploadPastedImageNameEl.textContent = `📎 이미지가 첨부되었습니다 (${file.name || "clipboard-image"})`;
-      }
+      if (file) stageFile(file, file.name || "붙여넣은 이미지");
       return;
     }
   }
 });
 
-uploadLinkInput.addEventListener("input", () => {
-  if (pastedImageFile) {
-    pastedImageFile = null;
-    uploadPastedImageNameEl.textContent = "";
-  }
+// URL을 다 입력하고 포커스를 벗어나거나 Enter를 누르면 선택된 것으로 처리한다.
+uploadLinkInput.addEventListener("change", () => {
+  const url = uploadLinkInput.value.trim();
+  if (url) stageUrl(url);
 });
 
 function resetUploadForm() {
-  selectedUploadFile = null;
-  pastedImageFile = null;
-  uploadFileInput.value = "";
-  uploadFilenameEl.textContent = "";
-  uploadLinkInput.value = "";
-  uploadPastedImageNameEl.textContent = "";
+  clearStaged();
+  setUploadStatus("");
 }
 
 uploadSubmitBtn.addEventListener("click", async () => {
   uploadErrorEl.textContent = "";
+  setUploadStatus("");
 
-  let body;
-  let isForm;
-
-  if (uploadMode === "file") {
-    if (!selectedUploadFile) {
-      uploadErrorEl.textContent = "업로드할 파일을 선택해주세요.";
-      return;
-    }
-    body = new FormData();
-    body.append("file", selectedUploadFile);
-    body.append("visibility", uploadVisibility);
-    isForm = true;
-  } else if (pastedImageFile) {
-    // URL 텍스트가 아니라 이미지 자체를 붙여넣은 경우 -> 파일 업로드와 동일하게 전송
-    body = new FormData();
-    body.append("file", pastedImageFile);
-    body.append("visibility", uploadVisibility);
-    isForm = true;
-  } else {
-    const imageUrl = uploadLinkInput.value.trim();
-    if (!imageUrl) {
-      uploadErrorEl.textContent = "이미지 URL을 입력하거나, 복사한 이미지를 붙여넣어주세요.";
-      return;
-    }
-    body = { imageUrl, visibility: uploadVisibility };
-    isForm = false;
+  // 아직 반영 안 된(blur 전) URL 입력이 있으면 선택 처리한다.
+  if (!staged && uploadMode === "link" && uploadLinkInput.value.trim()) {
+    stageUrl(uploadLinkInput.value.trim());
+  }
+  if (!staged) {
+    uploadErrorEl.textContent = "업로드할 파일을 선택하거나 이미지 URL을 입력해주세요.";
+    return;
   }
 
   uploadSubmitBtn.disabled = true;
   try {
-    await apiFetch(`/api/folders/${encodeURIComponent(folderId)}/photos`, {
-      method: "POST",
-      body,
-      isForm,
-    });
+    if (staged.kind === "url") {
+      setUploadStatus("업로드 중...");
+      await apiFetch(`/api/folders/${encodeURIComponent(folderId)}/photos/url`, {
+        method: "POST",
+        body: { imageUrl: staged.url, visibility: uploadVisibility },
+      });
+    } else {
+      const file = staged.file;
+      // 1) 업로드 URL 발급
+      setUploadStatus("업로드 준비 중...");
+      const prep = await apiFetch(`/api/folders/${encodeURIComponent(folderId)}/photos/prepare`, {
+        method: "POST",
+        body: {
+          visibility: uploadVisibility,
+          contentType: file.type,
+          size: file.size,
+          fileName: file.name || "image",
+        },
+      });
+      // 2) Presigned URL로 S3에 직접 전송
+      setUploadStatus("사진 전송 중...");
+      await putFileToUrl(prep.uploadUrl, prep.photoId, file);
+      // 3) 완료 API 호출(백엔드가 S3 객체·형식·크기 검증 후 READY 처리)
+      setUploadStatus("완료 처리 중...");
+      await apiFetch(`/api/photos/${encodeURIComponent(prep.photoId)}/complete`, { method: "POST", body: {} });
+    }
     uploadPopover.classList.add("hidden");
     resetUploadForm();
     loadPhotos();
   } catch (err) {
-    uploadErrorEl.textContent = err.message || "업로드에 실패했습니다.";
+    // 실패 시 선택한 파일/입력을 유지해 바로 다시 시도할 수 있게 한다.
+    setUploadStatus("");
+    uploadErrorEl.textContent = (err.message || "업로드에 실패했습니다.") + " 다시 시도해주세요.";
   } finally {
     uploadSubmitBtn.disabled = false;
   }
@@ -226,6 +295,7 @@ uploadSubmitBtn.addEventListener("click", async () => {
 // ---------- 사진 확장 모달 ----------
 const photoModalOverlay = document.getElementById("photo-modal-overlay");
 const photoModalImg = document.getElementById("photo-modal-img");
+const photoModalBroken = document.getElementById("photo-modal-broken");
 const photoModalVisibility = document.getElementById("photo-modal-visibility");
 const photoModalClose = document.getElementById("photo-modal-close");
 const settingsWrap = document.getElementById("settings-wrap");
@@ -254,10 +324,15 @@ async function openPhotoModal(photoId) {
 
     // 다운로드는 내 사진·남의 공개 사진 모두 가능. 수정/삭제는 소유자만.
     const isOwner = currentUserId && photo.uploaderId === currentUserId;
+    downloadPhotoBtn.style.display = "block";
     editPhotoBtn.style.display = isOwner ? "block" : "none";
     deletePhotoBtn.style.display = isOwner ? "block" : "none";
     settingsMenu.classList.remove("open");
 
+    // 이미지 표시 상태 초기화(깨진 이미지 안내 숨김, 공개 뱃지 복원)
+    photoModalBroken.style.display = "none";
+    photoModalImg.style.display = "block";
+    photoModalVisibility.style.display = "";
     photoModalImg.src = photo.imageUrl;
     photoModalImg.alt = photo.title || "";
 
@@ -273,17 +348,30 @@ async function openPhotoModal(photoId) {
   }
 }
 
-// 표시용 imageUrl이 만료되어 로딩에 실패하면, 상세를 한 번 다시 받아 새 URL로 재시도한다.
+// 이미지 로딩 실패 시: 먼저 상세를 다시 받아 새 URL로 재시도(만료 대응),
+// 그래도 실패하면(URL이 이미지가 아니거나 깨진 경우) 안내를 띄워 삭제는 가능하게 한다.
 photoModalImg.addEventListener("error", async () => {
-  if (imgRetried || !currentPhoto) return;
-  imgRetried = true;
-  try {
-    const fresh = await apiFetch(`/api/photos/${encodeURIComponent(currentPhoto.photoId)}`);
-    currentPhoto = fresh;
-    photoModalImg.src = fresh.imageUrl;
-  } catch (e) {
-    // 재발급도 실패하면 그대로 둔다.
+  if (!currentPhoto) return;
+  const failedSrc = photoModalImg.getAttribute("src");
+  if (!imgRetried) {
+    imgRetried = true;
+    try {
+      const fresh = await apiFetch(`/api/photos/${encodeURIComponent(currentPhoto.photoId)}`);
+      currentPhoto = fresh;
+      // URL이 바뀐 경우(만료→재발급)만 다시 시도한다. 같은 URL이면 삭제 안내로 넘어간다.
+      if (fresh.imageUrl && fresh.imageUrl !== failedSrc) {
+        photoModalImg.src = fresh.imageUrl;
+        return;
+      }
+    } catch (e) {
+      // 아래에서 깨진 이미지 안내로 넘어간다.
+    }
   }
+  // 깨진 이미지: 공개 뱃지와 다운로드는 의미가 없으므로 숨긴다(수정·삭제는 유지).
+  photoModalImg.style.display = "none";
+  photoModalBroken.style.display = "flex";
+  photoModalVisibility.style.display = "none";
+  downloadPhotoBtn.style.display = "none";
 });
 
 function closePhotoModal() {

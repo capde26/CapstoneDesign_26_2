@@ -35,22 +35,31 @@
           <button type="button" data-visibility="PRIVATE">비공개</button>
         </div>
       </div>
-      <div class="upload-tabs" id="upload-tabs">
-        <button type="button" class="active" data-tab="file">업로드</button>
-        <button type="button" data-tab="link">링크</button>
+      <!-- 입력 영역: 이미지를 하나 고르기 전까지만 보인다(한 번에 1장). -->
+      <div id="upload-input-area">
+        <div class="upload-tabs" id="upload-tabs">
+          <button type="button" class="active" data-tab="file">업로드</button>
+          <button type="button" data-tab="link">링크</button>
+        </div>
+
+        <div id="upload-file-panel">
+          <div class="upload-drop" id="upload-drop">파일을 선택하거나 이곳에 드래그하세요 (JPEG·PNG, 10MB 이하)</div>
+          <input type="file" id="upload-file-input" accept="image/jpeg,image/png" style="display:none" />
+        </div>
+
+        <div id="upload-link-panel" style="display:none">
+          <input type="text" id="upload-link-input" placeholder="이미지 URL을 붙여넣으세요 (Ctrl+V로 이미지 자체를 붙여넣어도 됩니다)" style="width:100%;padding:10px 12px;border:1px solid #ccc;border-radius:6px;font-size:14px;box-sizing:border-box" />
+        </div>
       </div>
 
-      <div id="upload-file-panel">
-        <div class="upload-drop" id="upload-drop">파일을 선택하거나 이곳에 드래그하세요</div>
-        <input type="file" id="upload-file-input" accept="image/*" style="display:none" />
-        <div id="upload-filename" style="font-size:12px;color:#666;margin-bottom:8px"></div>
+      <!-- 선택한 이미지 카드: 선택되면 입력 영역 대신 보인다. X로 지워야 다시 선택 가능. -->
+      <div id="upload-staged" style="display:none;align-items:center;gap:10px;margin-bottom:8px">
+        <img id="upload-staged-thumb" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:6px;background:#eee;flex:none" />
+        <span id="upload-staged-label" style="flex:1;min-width:0;font-size:13px;color:#333;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+        <button type="button" id="upload-staged-remove" aria-label="선택 취소" style="border:none;background:#eee;border-radius:50%;width:24px;height:24px;cursor:pointer;flex:none;font-size:13px">✕</button>
       </div>
 
-      <div id="upload-link-panel" style="display:none">
-        <input type="text" id="upload-link-input" placeholder="이미지 URL을 붙여넣으세요 (Ctrl+V로 이미지 자체를 붙여넣어도 됩니다)" style="width:100%;padding:10px 12px;border:1px solid #ccc;border-radius:6px;font-size:14px;box-sizing:border-box" />
-        <div id="upload-pasted-image-name" style="font-size:12px;color:#2f7bf5;margin:8px 0"></div>
-      </div>
-
+      <div id="upload-status" style="font-size:12px;color:#2f7bf5;margin-bottom:6px"></div>
       <div class="form-error" id="upload-error"></div>
       <button class="submit-btn" id="upload-submit-btn">업로드</button>
     </div>
@@ -80,6 +89,7 @@
         </div>
       </div>
       <img id="photo-modal-img" src="" alt="" />
+      <div class="photo-modal-broken" id="photo-modal-broken" style="display:none">이미지를 불러올 수 없습니다</div>
       <span class="photo-modal-visibility" id="photo-modal-visibility"></span>
     </div>
   </div>
