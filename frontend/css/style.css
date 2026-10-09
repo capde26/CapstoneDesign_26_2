@@ -323,7 +323,7 @@ a {
 
 .photo-modal img {
   max-width: 90vw;
-  max-height: 78vh;
+  max-height: 85vh;
   object-fit: contain;
   display: block;
   background: #000;
@@ -403,12 +403,15 @@ a {
   color: #e5484d;
 }
 
-.photo-modal-bottom {
-  padding: 12px 16px;
-  color: #ddd;
+.photo-modal-visibility {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
   font-size: 13px;
-  display: flex;
-  justify-content: space-between;
+  padding: 4px 10px;
+  border-radius: 14px;
 }
 
 /* ---------- 폼 (로그인/회원가입) ---------- */

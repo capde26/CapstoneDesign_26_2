@@ -172,6 +172,14 @@ export async function mockApiFetch(path, { method = "GET", body, isForm } = {}) 
     return mockDelay({ photoId: newPhoto.photoId, imageUrl: newPhoto.imageUrl });
   }
 
+  m = pathname.match(/^\/api\/photos\/([^/]+)\/download-url$/);
+  if (m && method === "GET") {
+    const photo = findMockPhoto(m[1]);
+    if (!photo) throw mockError("사진을 찾을 수 없습니다.", 404);
+    if (photo.visibility !== "MEMBERS" && photo.uploaderId !== currentUserId) throw mockError("비공개 사진입니다.", 403);
+    return mockDelay({ downloadUrl: photo.imageUrl });
+  }
+
   m = pathname.match(/^\/api\/photos\/([^/]+)$/);
   if (m && method === "GET") {
     const photo = findMockPhoto(m[1]);
