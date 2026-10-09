@@ -94,9 +94,9 @@
     </div>
   </div>
 
-  <!-- 사진 수정 모달 (업로드 모달과 동일한 구성, 제목 입력만 제외) -->
+  <!-- 사진 수정 모달 (업로드 팝오버와 동일한 UI를 중앙에 띄움) -->
   <div class="modal-overlay hidden" id="edit-modal-overlay">
-    <div class="photo-modal" style="background:#fff; padding:16px; width:320px; max-width:90vw">
+    <div class="edit-box">
       <div class="upload-row" style="margin-bottom:10px">
         <strong style="font-size:14px">사진 수정</strong>
         <div class="visibility-toggle" id="edit-visibility-toggle">
@@ -105,25 +105,44 @@
         </div>
       </div>
 
-      <div class="upload-tabs" id="edit-upload-tabs">
-        <button type="button" class="active" data-tab="file">업로드</button>
-        <button type="button" data-tab="link">링크</button>
+      <!-- 교체할 이미지 입력: 현재 사진을 X로 지우기 전까지는 숨김 -->
+      <div id="edit-input-area" style="display:none">
+        <div class="upload-tabs" id="edit-upload-tabs">
+          <button type="button" class="active" data-tab="file">업로드</button>
+          <button type="button" data-tab="link">링크</button>
+        </div>
+
+        <div id="edit-file-panel">
+          <div class="upload-drop" id="edit-upload-drop">파일을 선택하거나 이곳에 드래그하세요 (JPEG·PNG, 10MB 이하)</div>
+          <input type="file" id="edit-file-input" accept="image/jpeg,image/png" style="display:none" />
+        </div>
+
+        <div id="edit-link-panel" style="display:none">
+          <input type="text" id="edit-link-input" placeholder="이미지 URL을 붙여넣으세요 (Ctrl+V로 이미지 자체를 붙여넣어도 됩니다)" style="width:100%;padding:10px 12px;border:1px solid #ccc;border-radius:6px;font-size:14px;box-sizing:border-box" />
+        </div>
       </div>
 
-      <div id="edit-file-panel">
-        <div class="upload-drop" id="edit-upload-drop">파일을 선택하거나 이곳에 드래그하세요</div>
-        <input type="file" id="edit-file-input" accept="image/*" style="display:none" />
-        <div id="edit-filename" style="font-size:12px;color:#666;margin-bottom:8px"></div>
+      <!-- 현재/선택한 이미지 카드. X로 지우면 교체 입력이 나타난다. -->
+      <div id="edit-staged" style="display:none;align-items:center;gap:10px;margin-bottom:8px">
+        <img id="edit-staged-thumb" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:6px;background:#eee;flex:none" />
+        <span id="edit-staged-label" style="flex:1;min-width:0;font-size:13px;color:#333;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+        <button type="button" id="edit-staged-remove" aria-label="이미지 교체" style="border:none;background:#eee;border-radius:50%;width:24px;height:24px;cursor:pointer;flex:none;font-size:13px">✕</button>
       </div>
 
-      <div id="edit-link-panel" style="display:none">
-        <input type="text" id="edit-link-input" placeholder="이미지 URL을 붙여넣으세요 (Ctrl+V로 이미지 자체를 붙여넣어도 됩니다)" style="width:100%;padding:10px 12px;border:1px solid #ccc;border-radius:6px;font-size:14px;box-sizing:border-box" />
-        <div id="edit-pasted-image-name" style="font-size:12px;color:#2f7bf5;margin:8px 0"></div>
-      </div>
-
-      <div style="font-size:12px;color:#999;margin:4px 0 8px">이미지를 바꾸지 않으면 공개 여부만 저장됩니다.</div>
+      <div style="font-size:12px;color:#999;margin:4px 0 8px">현재 사진 삭제 후 다른 이미지로 교체 가능</div>
       <div class="form-error" id="edit-error"></div>
       <button class="submit-btn" id="edit-save-btn">저장</button>
+    </div>
+  </div>
+
+  <!-- 삭제 확인 모달 -->
+  <div class="modal-overlay hidden" id="confirm-modal-overlay">
+    <div class="confirm-box">
+      <div class="confirm-message" id="confirm-message"></div>
+      <div class="confirm-actions">
+        <button id="confirm-cancel-btn">취소</button>
+        <button id="confirm-ok-btn">삭제</button>
+      </div>
     </div>
   </div>
 

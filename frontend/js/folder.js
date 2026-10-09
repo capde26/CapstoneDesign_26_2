@@ -379,6 +379,34 @@ function closePhotoModal() {
   currentPhoto = null;
 }
 
+// 브라우저 기본 confirm 대신 쓰는 확인 모달(주소 "localhost:5500 내용" 문구가 안 뜬다).
+const confirmModal = document.getElementById("confirm-modal-overlay");
+const confirmMessage = document.getElementById("confirm-message");
+const confirmOkBtn = document.getElementById("confirm-ok-btn");
+const confirmCancelBtn = document.getElementById("confirm-cancel-btn");
+
+function confirmDialog(message) {
+  return new Promise((resolve) => {
+    confirmMessage.textContent = message;
+    confirmModal.classList.remove("hidden");
+    const close = (result) => {
+      confirmModal.classList.add("hidden");
+      confirmOkBtn.removeEventListener("click", onOk);
+      confirmCancelBtn.removeEventListener("click", onCancel);
+      confirmModal.removeEventListener("click", onOverlay);
+      resolve(result);
+    };
+    const onOk = () => close(true);
+    const onCancel = () => close(false);
+    const onOverlay = (e) => {
+      if (e.target === confirmModal) close(false);
+    };
+    confirmOkBtn.addEventListener("click", onOk);
+    confirmCancelBtn.addEventListener("click", onCancel);
+    confirmModal.addEventListener("click", onOverlay);
+  });
+}
+
 photoModalClose.addEventListener("click", closePhotoModal);
 photoModalOverlay.addEventListener("click", (e) => {
   if (e.target === photoModalOverlay) closePhotoModal();
@@ -410,10 +438,13 @@ document.addEventListener("click", (e) => {
 
 deletePhotoBtn.addEventListener("click", async () => {
   if (!currentPhoto) return;
-  if (!confirm("이 사진을 삭제하시겠습니까?")) return;
+  settingsMenu.classList.remove("open");
+  const photoId = currentPhoto.photoId;
+  const ok = await confirmDialog("이 사진을 삭제하시겠습니까?");
+  if (!ok) return;
 
   try {
-    await apiFetch(`/api/photos/${encodeURIComponent(currentPhoto.photoId)}`, { method: "DELETE" });
+    await apiFetch(`/api/photos/${encodeURIComponent(photoId)}`, { method: "DELETE" });
     closePhotoModal();
     loadPhotos();
   } catch (err) {
@@ -421,48 +452,102 @@ deletePhotoBtn.addEventListener("click", async () => {
   }
 });
 
-// ---------- 사진 수정 모달 (업로드 모달과 동일한 UI: 탭 + 공개여부 토글) ----------
+// ---------- 사진 수정 모달 (현재 사진을 카드로 보여주고, X로 지워야 교체 입력이 뜬다) ----------
 const editModalOverlay = document.getElementById("edit-modal-overlay");
 const editVisibilityToggle = document.getElementById("edit-visibility-toggle");
+const editInputArea = document.getElementById("edit-input-area");
 const editUploadTabs = document.getElementById("edit-upload-tabs");
 const editFilePanel = document.getElementById("edit-file-panel");
 const editLinkPanel = document.getElementById("edit-link-panel");
 const editUploadDrop = document.getElementById("edit-upload-drop");
 const editFileInput = document.getElementById("edit-file-input");
-const editFilenameEl = document.getElementById("edit-filename");
 const editLinkInput = document.getElementById("edit-link-input");
-const editPastedImageNameEl = document.getElementById("edit-pasted-image-name");
+const editStaged = document.getElementById("edit-staged");
+const editStagedThumb = document.getElementById("edit-staged-thumb");
+const editStagedLabel = document.getElementById("edit-staged-label");
+const editStagedRemove = document.getElementById("edit-staged-remove");
 const editErrorEl = document.getElementById("edit-error");
 const editSaveBtn = document.getElementById("edit-save-btn");
 
 let editVisibility = "MEMBERS";
 let editUploadMode = "file";
-let editSelectedFile = null;
-let editPastedImageFile = null;
+// 교체 이미지 상태. kind: "existing"(현재 사진 유지) | "file" | "url". null이면 교체 입력이 보인다.
+let editStagedState = null;
 
-function resetEditUploadForm() {
-  editUploadMode = "file";
-  editSelectedFile = null;
-  editPastedImageFile = null;
-  editUploadTabs.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.tab === "file"));
-  editFilePanel.style.display = "block";
-  editLinkPanel.style.display = "none";
-  editFileInput.value = "";
-  editFilenameEl.textContent = "";
-  editLinkInput.value = "";
-  editPastedImageNameEl.textContent = "";
+function renderEditStaged() {
+  if (editStagedState) {
+    editInputArea.style.display = "none";
+    editStaged.style.display = "flex";
+    editStagedThumb.src = editStagedState.thumb;
+    editStagedLabel.textContent = editStagedState.label;
+  } else {
+    editInputArea.style.display = "block";
+    editStaged.style.display = "none";
+    editStagedThumb.removeAttribute("src");
+  }
+}
+
+function revokeEditThumb() {
+  if (editStagedState && editStagedState.kind === "file" && editStagedState.thumb) {
+    URL.revokeObjectURL(editStagedState.thumb);
+  }
+}
+
+function stageEditExisting() {
+  revokeEditThumb();
+  editStagedState = { kind: "existing", label: currentPhoto.title || "현재 사진", thumb: currentPhoto.imageUrl };
+  renderEditStaged();
+}
+
+function stageEditFile(file, label) {
+  const invalid = validateImageFile(file);
+  if (invalid) {
+    editErrorEl.textContent = invalid;
+    editFileInput.value = "";
+    return;
+  }
+  revokeEditThumb();
+  editStagedState = { kind: "file", file, label: label || file.name || "image", thumb: URL.createObjectURL(file) };
   editErrorEl.textContent = "";
+  renderEditStaged();
+}
+
+function stageEditUrl(url) {
+  revokeEditThumb();
+  editStagedState = { kind: "url", url, label: url, thumb: url };
+  editErrorEl.textContent = "";
+  renderEditStaged();
+}
+
+function clearEditStaged() {
+  revokeEditThumb();
+  editStagedState = null;
+  editFileInput.value = "";
+  editLinkInput.value = "";
+  renderEditStaged();
 }
 
 editPhotoBtn.addEventListener("click", () => {
   if (!currentPhoto) return;
   settingsMenu.classList.remove("open");
 
-  resetEditUploadForm();
+  // 교체 입력 초기화(파일 탭 기본)
+  editUploadMode = "file";
+  editUploadTabs.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.tab === "file"));
+  editFilePanel.style.display = "block";
+  editLinkPanel.style.display = "none";
+  editFileInput.value = "";
+  editLinkInput.value = "";
+  editErrorEl.textContent = "";
+
+  // 공개 범위를 현재 값으로 세팅
   editVisibility = currentPhoto.visibility;
   editVisibilityToggle.querySelectorAll("button").forEach((b) => {
     b.classList.toggle("active", b.dataset.visibility === editVisibility);
   });
+
+  // 현재 사진을 카드로 표시(교체 입력은 숨김)
+  stageEditExisting();
 
   editModalOverlay.classList.remove("hidden");
 });
@@ -490,70 +575,60 @@ editUploadTabs.querySelectorAll("button").forEach((btn) => {
   });
 });
 
+editStagedRemove.addEventListener("click", clearEditStaged);
+
 editUploadDrop.addEventListener("click", () => editFileInput.click());
 editFileInput.addEventListener("change", () => {
-  editSelectedFile = editFileInput.files[0] || null;
-  editFilenameEl.textContent = editSelectedFile ? editSelectedFile.name : "";
+  const file = editFileInput.files[0];
+  if (file) stageEditFile(file, file.name);
 });
 
 editLinkInput.addEventListener("paste", (e) => {
   const items = e.clipboardData && e.clipboardData.items;
   if (!items) return;
-
   for (const item of items) {
     if (item.type && item.type.startsWith("image/")) {
       e.preventDefault();
       const file = item.getAsFile();
-      if (file) {
-        editPastedImageFile = file;
-        editLinkInput.value = "";
-        editPastedImageNameEl.textContent = `📎 이미지가 첨부되었습니다 (${file.name || "clipboard-image"})`;
-      }
+      if (file) stageEditFile(file, file.name || "붙여넣은 이미지");
       return;
     }
   }
 });
 
-editLinkInput.addEventListener("input", () => {
-  if (editPastedImageFile) {
-    editPastedImageFile = null;
-    editPastedImageNameEl.textContent = "";
-  }
+editLinkInput.addEventListener("change", () => {
+  const url = editLinkInput.value.trim();
+  if (url) stageEditUrl(url);
 });
 
 editSaveBtn.addEventListener("click", async () => {
   if (!currentPhoto) return;
   editErrorEl.textContent = "";
 
+  // 아직 반영 안 된(blur 전) URL 입력이 있으면 교체로 처리한다.
+  if (!editStagedState && editUploadMode === "link" && editLinkInput.value.trim()) {
+    stageEditUrl(editLinkInput.value.trim());
+  }
+
   let body;
   let isForm;
-
-  if (editUploadMode === "file" && editSelectedFile) {
+  if (editStagedState && editStagedState.kind === "file") {
     body = new FormData();
-    body.append("file", editSelectedFile);
+    body.append("file", editStagedState.file);
     body.append("visibility", editVisibility);
     isForm = true;
-  } else if (editPastedImageFile) {
-    body = new FormData();
-    body.append("file", editPastedImageFile);
-    body.append("visibility", editVisibility);
-    isForm = true;
-  } else if (editUploadMode === "link" && editLinkInput.value.trim()) {
-    body = { imageUrl: editLinkInput.value.trim(), visibility: editVisibility };
+  } else if (editStagedState && editStagedState.kind === "url") {
+    body = { imageUrl: editStagedState.url, visibility: editVisibility };
     isForm = false;
   } else {
-    // 이미지를 바꾸지 않고 공개 여부만 수정
+    // 현재 사진 유지(또는 X만 누른 경우) -> 공개 여부만 변경
     body = { visibility: editVisibility };
     isForm = false;
   }
 
   editSaveBtn.disabled = true;
   try {
-    await apiFetch(`/api/photos/${encodeURIComponent(currentPhoto.photoId)}`, {
-      method: "PATCH",
-      body,
-      isForm,
-    });
+    await apiFetch(`/api/photos/${encodeURIComponent(currentPhoto.photoId)}`, { method: "PATCH", body, isForm });
     editModalOverlay.classList.add("hidden");
     closePhotoModal();
     loadPhotos();

@@ -334,6 +334,46 @@ a {
   padding: 40px 20px;
 }
 
+/* ---------- 삭제 확인 모달 ---------- */
+.confirm-box {
+  background: #fff;
+  border-radius: 10px;
+  padding: 24px;
+  width: 300px;
+  max-width: 90vw;
+  text-align: center;
+}
+
+.confirm-message {
+  font-size: 15px;
+  color: #222;
+  margin-bottom: 20px;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.confirm-actions button {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+#confirm-cancel-btn {
+  background: #eee;
+  color: #333;
+}
+
+#confirm-ok-btn {
+  background: #e5484d;
+  color: #fff;
+}
+
 .photo-modal img {
   max-width: 90vw;
   max-height: 85vh;
@@ -578,6 +618,16 @@ a {
 
 .upload-popover.hidden {
   display: none;
+}
+
+/* 수정 모달 박스: 업로드 팝오버와 같은 흰 박스를 중앙에 띄운다. */
+.edit-box {
+  width: 320px;
+  max-width: 90vw;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  padding: 16px;
 }
 
 .upload-tabs {
