@@ -8,6 +8,7 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.DeleteItemRequest;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -28,11 +29,9 @@ public class PhotoRepository {
     @Autowired
     public PhotoRepository(DynamoDbClient dynamoDbClient) {
         this(
-            dynamoDbClient,
-            System.getenv("DYNAMODB_PHOTOS_TABLE_NAME")
-        );
+                dynamoDbClient,
+                System.getenv("DYNAMODB_PHOTOS_TABLE_NAME"));
     }
-    
 
     PhotoRepository(DynamoDbClient dynamoDbClient, String tableName) {
         this.dynamoDbClient = dynamoDbClient;
@@ -64,8 +63,7 @@ public class PhotoRepository {
 
     public Optional<Photo> findById(String photoId) {
         Map<String, AttributeValue> key = Map.of(
-                "photoId", stringValue(photoId)
-        );
+                "photoId", stringValue(photoId));
 
         GetItemRequest request = GetItemRequest.builder()
                 .tableName(tableName)
@@ -73,8 +71,7 @@ public class PhotoRepository {
                 .consistentRead(true)
                 .build();
 
-        Map<String, AttributeValue> item =
-                dynamoDbClient.getItem(request).item();
+        Map<String, AttributeValue> item = dynamoDbClient.getItem(request).item();
 
         if (item == null || item.isEmpty()) {
             return Optional.empty();
@@ -90,8 +87,7 @@ public class PhotoRepository {
                 .indexName("byFolderCreatedAt")
                 .keyConditionExpression("folderId = :folderId")
                 .expressionAttributeValues(Map.of(
-                        ":folderId", stringValue(folderId)
-                ))
+                        ":folderId", stringValue(folderId)))
                 .scanIndexForward(false)
                 .build();
 
@@ -100,6 +96,17 @@ public class PhotoRepository {
         return response.items().stream()
                 .map(item -> item.get("photoId").s())
                 .toList();
+    }
+
+    public void deleteById(String photoId) {
+        Map<String, AttributeValue> key = Map.of("photoId", stringValue(photoId));
+
+        DeleteItemRequest request = DeleteItemRequest.builder()
+                .tableName(tableName)
+                .key(key)
+                .build();
+
+        dynamoDbClient.deleteItem(request);
     }
 
     private Photo toPhoto(Map<String, AttributeValue> item) {
@@ -114,8 +121,7 @@ public class PhotoRepository {
                 item.get("contentType").s(),
                 Long.valueOf(item.get("size").n()),
                 item.get("createdAt").s(),
-                item.get("createdAtPhotoId").s()
-        );
+                item.get("createdAtPhotoId").s());
     }
 
     private AttributeValue stringValue(String value) {

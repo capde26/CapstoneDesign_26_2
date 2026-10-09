@@ -1,11 +1,13 @@
 package com.capde.backend.common.exception;
 
 import com.capde.backend.photo.PhotoUploadException;
+import com.capde.backend.photo.PhotoListException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -35,6 +37,22 @@ public class GlobalExceptionHandler {
                 .status(e.getStatus())
                 .body(response);
     }
+
+
+    @ExceptionHandler(PhotoListException.class)
+    public ResponseEntity<ErrorResponse> handlePhotoListException(
+                PhotoListException e
+    ) {
+        ErrorResponse response = new ErrorResponse(
+                null,
+                e.getMessage()
+        );
+
+        return ResponseEntity
+                .status(e.getStatus())
+                .body(response);
+    }
+
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleException(Exception e) {
