@@ -16,52 +16,72 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
+
 @Configuration
 public class SecurityConfig {
 
-    @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}")
-    private String issuerUri;
+        @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}")
+        private String issuerUri;
 
-    @Value("${cognito.client-id}")
-    private String clientId;
+        @Value("${cognito.client-id}")
+        private String clientId;
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http
-                .csrf(csrf -> csrf.disable())
-                .sessionManagement(session ->
-                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-                )
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/health").permitAll()
-                        .requestMatchers("/api/**").authenticated()
-                        .anyRequest().permitAll()
-                )
-                .oauth2ResourceServer(oauth2 ->
-                        oauth2.jwt(Customizer.withDefaults())
-                );
+        @Bean
+        public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+                http
+                                .csrf(csrf -> csrf.disable())
+                                .cors(Customizer.withDefaults())
+                                .sessionManagement(session -> session
+                                                .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                                .authorizeHttpRequests(auth -> auth
+                                                .requestMatchers("/health").permitAll()
+                                                .requestMatchers("/api/**").authenticated()
+                                                .anyRequest().permitAll())
+                                .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
 
-        return http.build();
-    }
+                return http.build();
+        }
 
-    @Bean
-    public JwtDecoder jwtDecoder() {
-        NimbusJwtDecoder decoder =
-                (NimbusJwtDecoder) JwtDecoders.fromIssuerLocation(issuerUri);
+        @Bean
+        public CorsConfigurationSource corsConfigurationSource() {
+                CorsConfiguration configuration = new CorsConfiguration();
 
-        OAuth2TokenValidator<Jwt> issuerValidator =
-                JwtValidators.createDefaultWithIssuer(issuerUri);
+                configuration.setAllowedOrigins(List.of("http://localhost:5500"));
+                configuration.setAllowedMethods(List.of(
+                                "GET",
+                                "POST",
+                                "PATCH",
+                                "DELETE",
+                                "OPTIONS"));
+                configuration.setAllowedHeaders(List.of(
+                                "Authorization",
+                                "Content-Type"));
 
-        OAuth2TokenValidator<Jwt> cognitoValidator =
-                new CognitoJwtValidator(clientId);
+                UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 
-        decoder.setJwtValidator(
-                new DelegatingOAuth2TokenValidator<>(
-                        issuerValidator,
-                        cognitoValidator
-                )
-        );
+                source.registerCorsConfiguration("/**", configuration);
 
-        return decoder;
-    }
+                return source;
+        }
+
+        @Bean
+        public JwtDecoder jwtDecoder() {
+                NimbusJwtDecoder decoder = (NimbusJwtDecoder) JwtDecoders.fromIssuerLocation(issuerUri);
+
+                OAuth2TokenValidator<Jwt> issuerValidator = JwtValidators.createDefaultWithIssuer(issuerUri);
+
+                OAuth2TokenValidator<Jwt> cognitoValidator = new CognitoJwtValidator(clientId);
+
+                decoder.setJwtValidator(
+                                new DelegatingOAuth2TokenValidator<>(
+                                                issuerValidator,
+                                                cognitoValidator));
+
+                return decoder;
+        }
 }
