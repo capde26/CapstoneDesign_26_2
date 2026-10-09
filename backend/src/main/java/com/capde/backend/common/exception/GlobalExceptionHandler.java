@@ -3,6 +3,7 @@ package com.capde.backend.common.exception;
 import com.capde.backend.photo.PhotoUploadException;
 import com.capde.backend.photo.PhotoListException;
 import com.capde.backend.photo.PhotoAccessException;
+import com.capde.backend.photo.PhotoUploadCompleteException;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -64,6 +65,18 @@ public class GlobalExceptionHandler {
                         PhotoAccessException e) {
                 ErrorResponse response = new ErrorResponse(
                                 null,
+                                e.getMessage());
+
+                return ResponseEntity
+                                .status(e.getStatus())
+                                .body(response);
+        }
+
+        @ExceptionHandler(PhotoUploadCompleteException.class)
+        public ResponseEntity<ErrorResponse> handlePhotoUploadCompleteException(
+                        PhotoUploadCompleteException e) {
+                ErrorResponse response = new ErrorResponse(
+                                e.getCode(),
                                 e.getMessage());
 
                 return ResponseEntity
