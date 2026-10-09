@@ -1,8 +1,8 @@
 # Frontend
 
-바닐라 HTML/CSS/JS로 만든 정적 프론트엔드입니다. 번들러 없이 정적 파일을 그대로 서빙합니다. (이슈 #3: 프로젝트 초기 설정 및 공통 화면 구성)
+HTML/CSS/JS + Vite로 번들링하는 정적 프론트엔드입니다. (이슈 #3: 프로젝트 초기 설정 및 공통 화면 구성)
 
-> **스코프 안내**: 이 문서/코드는 이슈 #3(초기 설정 + 공통 화면 + 임시 응답)까지의 결과물입니다. 로그인 방식(현재는 아이디/비밀번호 폼)은 이슈 #11에서 Cognito 연동으로, 사진 도메인 모델(현재는 폴더 여러 개)은 이슈 #16/#22/#23에서 "내 사진 목록 + 회원 공개 사진" 구조에 맞게 다시 정리될 예정입니다. 지금은 화면 이동과 임시 응답(`js/mock.js`) 확인용으로 봐주세요.
+> **스코프 안내**: 로그인/로그아웃(이슈 #11)은 Amplify Auth SDK로 Cognito와 직접 연동합니다 (`docs/auth.md` 참고, OAuth Hosted UI·콜백 방식 아님). 회원가입 화면(`signup.html`)은 아직 옛 커스텀 백엔드 API를 호출하도록 남아 있어 별도 이슈에서 Cognito `signUp`/`confirmSignUp`으로 다시 작성해야 합니다. 사진 도메인 모델(현재는 폴더 여러 개)은 이슈 #16/#22/#23에서 "내 사진 목록 + 회원 공개 사진" 구조에 맞게 다시 정리될 예정입니다.
 
 ## 실행 방법
 
@@ -10,25 +10,26 @@
 
 ```bash
 cd frontend
-npm install   # 현재 의존성은 없지만, package-lock.json 기준으로 버전을 고정해둡니다
-npm start     # = node serve.js, http://localhost:5500 에서 확인
+npm install
+npm run dev     # Vite 개발 서버, http://localhost:5500 에서 확인
 ```
-
-Node 없이 확인하려면 `frontend/index.html`을 정적 서버(VSCode Live Server 등)로 열어도 됩니다. `fetch`를 쓰기 때문에 `file://`로 직접 여는 건 권장하지 않습니다.
 
 ## 빌드 방법
 
-별도 빌드 과정이 없습니다. 트랜스파일/번들링 없는 순수 HTML/CSS/JS라 `frontend/` 폴더 자체가 배포 산출물입니다.
+```bash
+npm run build     # dist/ 에 정적 산출물 생성
+npm run preview    # 빌드 결과를 5500 포트로 미리보기
+```
 
 ## 환경변수
 
-번들러가 없어 `.env`를 코드에서 직접 읽을 수 없습니다. 대신 `js/config.js`가 그 역할을 합니다.
+`.env` 대신 `js/config.js`가 그 역할을 합니다.
 
 ```bash
 cp frontend/js/config.example.js frontend/js/config.js
 ```
 
-`js/config.js`는 개발자마다 다를 수 있어 git에 커밋하지 않습니다(`.gitignore`). `js/config.example.js`를 참고해서 `API_BASE_URL`을 본인 백엔드 주소로 맞추면 됩니다.
+`js/config.js`는 개발자마다 다를 수 있어 git에 커밋하지 않습니다(`.gitignore`). `API_BASE_URL`만 본인 백엔드 주소로 맞추면 됩니다. `COGNITO_CONFIG`(User Pool ID/Client ID)는 `docs/auth.md`에 있는 공개 연결 설정값으로, 팀 전체가 동일하게 씁니다.
 
 ## 페이지 구성 (라우팅)
 
@@ -39,33 +40,34 @@ cp frontend/js/config.example.js frontend/js/config.js
 
 인증이 필요한 화면(`home.html`, `folder.html`)은 상단에 사용자 이름·로그아웃 버튼이 있는 공통 헤더를 공유합니다.
 
+## 인증 (`js/auth.js`)
+
+Amplify Auth SDK로 Cognito User Pool에 직접 로그인합니다 (`USER_SRP_AUTH`, `docs/auth.md`).
+
+- `login(email, password)` / `completeNewPassword(newPassword)` — 로그인, 초대 계정 최초 로그인 시 새 비밀번호 설정 challenge 처리
+- `logout()`, `isLoggedIn()`, `requireLogin()`, `getAccessToken()`, `getCurrentUserId()`
+- Access Token 자동 갱신은 Amplify SDK가 처리하므로 별도 refresh 로직이 없습니다.
+- 토큰은 Amplify가 관리하며 콘솔/로그에 출력하지 않습니다.
+
 ## 공통 API 모듈 / 오류 처리
 
 `js/api.js`가 공통 fetch 래퍼(`apiFetch`)를 제공합니다.
 
-- 토큰 저장/조회, 로그인 여부 확인(`isLoggedIn`, `requireLogin`)
-- 요청마다 `Authorization: Bearer <accessToken>` 자동 첨부
-- 401 응답 시 `/api/auth/refresh`로 토큰 재발급을 한 번 시도하고, 그래도 실패하면 로그인 화면으로 이동
+- 요청마다 `getAccessToken()`으로 받은 Cognito Access Token을 `Authorization: Bearer <accessToken>`으로 자동 첨부
+- 401 응답 시 로그아웃 후 로그인 화면으로 이동
 - 실패한 요청은 `Error`를 던지며 `err.message`(서버 메시지 또는 기본 문구), `err.status`(HTTP 상태 코드)를 담고 있어 각 화면에서 동일한 방식으로 에러 문구를 보여줌
 
 ## 임시 응답으로 개발하기 (백엔드 없이)
 
-로그인 화면의 "테스트 계정으로 둘러보기" 버튼을 누르면 `js/mock.js`가 로컬에만 저장되는 가짜 데이터로 응답합니다. 실제 백엔드가 준비되기 전까지 화면 이동·업로드·수정·삭제 흐름을 전부 확인할 수 있고, 실제 백엔드가 붙으면 `js/api.js`의 `isMockMode()` 분기만 신경 쓰면 됩니다(버튼을 지우면 자동으로 안 쓰임).
+로그인 화면의 "테스트 계정으로 둘러보기" 버튼을 누르면 Cognito를 거치지 않고 `js/mock.js`가 로컬에만 저장되는 가짜 데이터로 응답합니다. 폴더/사진 API 백엔드가 준비되기 전까지 화면 이동·업로드·수정·삭제 흐름을 전부 확인할 수 있고, 실제 백엔드가 붙으면 `js/api.js`의 `isMockMode()` 분기만 신경 쓰면 됩니다(버튼을 지우면 자동으로 안 쓰임).
 
 ## 참고: 현재 임시 API 스펙 (재정리 예정)
 
-아래는 지금 화면이 기대하고 있는 임시 스펙입니다. 이슈 #11(Cognito)·#16·#22(presigned URL 업로드)·#23이 진행되면 이 표는 실제 백엔드 스펙에 맞게 다시 작성됩니다.
+아래는 지금 화면이 기대하고 있는 임시 스펙입니다(로그인/로그아웃 제외, 이제 Cognito 직접 연동). 이슈 #16·#22(presigned URL 업로드)·#23이 진행되면 이 표는 실제 백엔드 스펙에 맞게 다시 작성됩니다.
 
 | 기능 | Method | Endpoint | Auth |
 |---|---|---|---|
-| 회원가입 | POST | `/api/auth/signup` | 불필요 |
-| 아이디 중복 확인 | GET | `/api/auth/check-login-id?loginId=` | 불필요 |
-| 이메일 인증 메일 발송 | POST | `/api/auth/email/send` | 불필요 |
-| 이메일 인증 확인 | POST | `/api/auth/email/verify` | 불필요 |
-| 로그인 | POST | `/api/auth/login` | 불필요 |
-| 토큰 재발급 | POST | `/api/auth/refresh` | Refresh Token |
-| 로그아웃 | POST | `/api/auth/logout` | USER |
-| 로그인 상태 확인 | GET | `/api/auth/me` | USER |
+| 로그인 상태 확인 (프로필) | GET | `/api/auth/me` | USER |
 | 폴더 목록 조회 | GET | `/api/folders` | USER |
 | 폴더 생성 | POST | `/api/folders` | USER |
 | 폴더 이름 수정 | PATCH | `/api/folders/{folderId}` | USER (소유자만) |

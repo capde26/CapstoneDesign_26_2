@@ -1,4 +1,8 @@
-requireLogin();
+import { requireLogin, logout, getCurrentUserId } from "./auth.js";
+import { apiFetch } from "./api.js";
+import { isMockMode } from "./mock.js";
+
+await requireLogin();
 
 if (isMockMode()) {
   document.getElementById("mock-badge").style.display = "inline-block";
@@ -13,7 +17,7 @@ if (!folderId) {
   window.location.href = "home.html";
 }
 
-const currentUserId = getUserId();
+const currentUserId = await getCurrentUserId();
 const isFolderOwner = folderOwnerId && currentUserId && folderOwnerId === currentUserId;
 
 const folderTitleEl = document.getElementById("folder-title");
@@ -36,10 +40,7 @@ if (isFolderOwner) {
 }
 
 document.getElementById("logout-btn").addEventListener("click", async () => {
-  try {
-    await apiFetch("/api/auth/logout", { method: "POST", body: { refreshToken: getRefreshToken() } });
-  } catch (e) {}
-  clearTokens();
+  await logout();
   window.location.href = "login.html";
 });
 
