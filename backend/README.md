@@ -273,4 +273,62 @@ S3 객체 검증에 실패한 경우 `FAILED` 상태를 추가하지 않고,
 - 폴더 목록 API를 호출할 때마다 새로 생성한다.
 - 다운로드용 Presigned URL과는 별도로 사용한다.
 페이지네이션 없이 전체 목록을 스크롤 방식으로 표시하므로, 오래 열린 화면에서 아직 로드되지 않은 썸네일의 URL이 만료될 수 있다.
-이미지 로딩 실패 시 폴더 목록 API를 다시 호출해 새로운 `thumbnailUrl`을 받는 방식은 프론트엔드 담당자와 별도로 확인한다.
+
+
+## 사진 상세 조회 API
+
+로그인한 사용자가 특정 사진의 상세 정보를 조회한다.
+
+### 요청
+`GET /api/photos/{photoId}`
+
+### 접근 규칙
+- 사진이 존재해야 한다.
+- `READY` 상태 사진만 조회할 수 있다.
+- 사진 소유자는 `PRIVATE`, `MEMBERS` 모두 조회할 수 있다.
+- 비소유자는 `visibility=MEMBERS`인 사진만 조회할 수 있다.
+- 비소유자가 `PRIVATE` 사진을 조회하면 403을 반환한다.
+- 존재하지 않거나 `READY`가 아닌 사진은 404를 반환한다.
+- S3 객체 키는 클라이언트 입력값을 사용하지 않고 DynamoDB Photo 메타데이터의 `objectKey`를 사용한다.
+
+### 응답
+`imageUrl`은 화면 표시용 S3 Presigned GET URL이며 유효시간은 15분이다.
+
+```json
+{
+  "photoId": "photo-123",
+  "imageUrl": "S3 Presigned GET URL",
+  "folderId": "user-123",
+  "visibility": "MEMBERS",
+  "uploaderId": "user-123",
+  "createdAt": "2026-10-09T00:00:00Z"
+}
+```
+
+## 사진 다운로드 URL 발급 API
+
+로그인한 사용자가 접근 권한이 있는 사진의 다운로드 URL을 발급받는다.
+
+### 요청
+`GET /api/photos/{photoId}/download-url`
+
+### 접근 규칙
+- 사진 상세 조회와 동일한 권한 검사를 적용한다.
+- 사진 소유자는 PRIVATE, MEMBERS 모두 다운로드할 수 있다.
+- 비소유자는 visibility=MEMBERS인 사진만 다운로드할 수 있다.
+- 비소유자가 PRIVATE 사진의 다운로드 URL을 요청하면 403을 반환한다.
+- 존재하지 않거나 READY가 아닌 사진은 404를 반환한다.
+- 다운로드용 S3 Presigned GET URL의 유효시간은 5분이다.
+
+### 응답
+```json
+{
+  "photoId": "photo-123",
+  "downloadUrl": "S3 Presigned GET URL"
+}
+```
+
+### URL 용도 구분
+- `imageUrl`: 상세 화면에서 이미지를 표시하기 위한 URL
+- `downloadUrl`: 사용자가 다운로드 버튼을 눌렀을 때 사용하는 URL
+- 두 URL은 같은 용도로 사용하지 않는다.
