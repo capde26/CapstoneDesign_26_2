@@ -25,12 +25,7 @@ const folderTitleEl = document.getElementById("folder-title");
 const uploadBtn = document.getElementById("upload-btn");
 const grid = document.getElementById("photo-grid");
 const emptyState = document.getElementById("empty-state");
-const paginationEl = document.getElementById("pagination");
 const userNameEl = document.getElementById("user-name-el");
-
-let currentPage = 1;
-const PAGE_SIZE = 8;
-let totalPages = 1;
 
 folderTitleEl.textContent = folderNameFromQuery || "Photo";
 if (!isFolderOwner) {
@@ -81,44 +76,10 @@ function renderPhotos(photos) {
   });
 }
 
-function renderPagination() {
-  paginationEl.innerHTML = "";
-  if (totalPages <= 1) return;
-
-  const prev = document.createElement("button");
-  prev.textContent = "<";
-  prev.disabled = currentPage <= 1;
-  prev.addEventListener("click", () => goToPage(currentPage - 1));
-  paginationEl.appendChild(prev);
-
-  for (let p = 1; p <= totalPages; p++) {
-    const btn = document.createElement("button");
-    btn.textContent = p;
-    if (p === currentPage) btn.classList.add("active");
-    btn.addEventListener("click", () => goToPage(p));
-    paginationEl.appendChild(btn);
-  }
-
-  const next = document.createElement("button");
-  next.textContent = ">";
-  next.disabled = currentPage >= totalPages;
-  next.addEventListener("click", () => goToPage(currentPage + 1));
-  paginationEl.appendChild(next);
-}
-
-function goToPage(page) {
-  currentPage = page;
-  loadPhotos();
-}
-
 async function loadPhotos() {
   try {
-    const data = await apiFetch(
-      `/api/folders/${encodeURIComponent(folderId)}/photos?page=${currentPage}&size=${PAGE_SIZE}`
-    );
+    const data = await apiFetch(`/api/folders/${encodeURIComponent(folderId)}/photos`);
     renderPhotos(filterReadyPhotos(data.photos));
-    totalPages = data.totalPages || 1;
-    renderPagination();
   } catch (err) {
     grid.innerHTML = "";
     emptyState.textContent = err.message || "사진을 불러오지 못했습니다.";
@@ -254,7 +215,6 @@ uploadSubmitBtn.addEventListener("click", async () => {
     });
     uploadPopover.classList.add("hidden");
     resetUploadForm();
-    currentPage = 1;
     loadPhotos();
   } catch (err) {
     uploadErrorEl.textContent = err.message || "업로드에 실패했습니다.";

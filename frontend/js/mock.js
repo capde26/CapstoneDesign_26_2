@@ -134,14 +134,7 @@ export async function mockApiFetch(path, { method = "GET", body, isForm } = {}) 
     if (!folder) throw mockError("폴더를 찾을 수 없습니다.", 404);
     let list = mockPhotos[folderId] || [];
     if (folder.ownerId !== currentUserId) list = list.filter((p) => p.visibility === "MEMBERS");
-    const page = Number(searchParams.get("page")) || 1;
-    const size = Number(searchParams.get("size")) || list.length || 1;
-    const start = (page - 1) * size;
-    return mockDelay({
-      photos: list.slice(start, start + size),
-      totalCount: list.length,
-      totalPages: Math.max(1, Math.ceil(list.length / size)),
-    });
+    return mockDelay({ photos: list });
   }
   if (m && method === "POST") {
     const folderId = m[1];
