@@ -12,7 +12,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleException(Exception e) {
 
         ErrorResponse response = new ErrorResponse(
-                "INTERNAL_SERVER_ERROR",
+                null,
                 "서버 내부 오류가 발생했습니다."
         );
 
