@@ -66,7 +66,7 @@
     <div class="photo-modal">
       <div class="photo-modal-top">
         <button class="photo-modal-close" id="photo-modal-close">✕</button>
-        <div class="settings-wrap" id="settings-wrap" style="display:none">
+        <div class="settings-wrap" id="settings-wrap">
           <button class="settings-btn" id="settings-btn" aria-label="설정">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
               <circle cx="12" cy="5" r="2.2" />
@@ -75,16 +75,14 @@
             </svg>
           </button>
           <div class="settings-menu" id="settings-menu">
+            <button id="download-photo-btn">사진 다운로드</button>
             <button id="edit-photo-btn">사진 수정</button>
             <button id="delete-photo-btn" class="danger">사진 삭제</button>
           </div>
         </div>
       </div>
       <img id="photo-modal-img" src="" alt="" />
-      <div class="photo-modal-bottom">
-        <span id="photo-modal-title"></span>
-        <span id="photo-modal-visibility"></span>
-      </div>
+      <span class="photo-modal-visibility" id="photo-modal-visibility"></span>
     </div>
   </div>
 

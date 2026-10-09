@@ -266,36 +266,65 @@ uploadSubmitBtn.addEventListener("click", async () => {
 // ---------- 사진 확장 모달 ----------
 const photoModalOverlay = document.getElementById("photo-modal-overlay");
 const photoModalImg = document.getElementById("photo-modal-img");
-const photoModalTitle = document.getElementById("photo-modal-title");
 const photoModalVisibility = document.getElementById("photo-modal-visibility");
 const photoModalClose = document.getElementById("photo-modal-close");
 const settingsWrap = document.getElementById("settings-wrap");
 const settingsBtn = document.getElementById("settings-btn");
 const settingsMenu = document.getElementById("settings-menu");
+const downloadPhotoBtn = document.getElementById("download-photo-btn");
 const editPhotoBtn = document.getElementById("edit-photo-btn");
 const deletePhotoBtn = document.getElementById("delete-photo-btn");
 
 let currentPhoto = null;
+let imgRetried = false;
+
+// 화면 표시는 상세 API의 imageUrl, 다운로드 버튼만 download-url을 쓴다(백엔드 분리 제공).
+async function fetchDownloadUrl(photoId) {
+  const data = await apiFetch(`/api/photos/${encodeURIComponent(photoId)}/download-url`);
+  return data.downloadUrl;
+}
 
 async function openPhotoModal(photoId) {
   try {
     const photo = await apiFetch(`/api/photos/${encodeURIComponent(photoId)}`);
     currentPhoto = photo;
+    imgRetried = false;
+
+    photoModalVisibility.textContent = photo.visibility === "MEMBERS" ? "공개" : "비공개";
+
+    // 다운로드는 내 사진·남의 공개 사진 모두 가능. 수정/삭제는 소유자만.
+    const isOwner = currentUserId && photo.uploaderId === currentUserId;
+    editPhotoBtn.style.display = isOwner ? "block" : "none";
+    deletePhotoBtn.style.display = isOwner ? "block" : "none";
+    settingsMenu.classList.remove("open");
 
     photoModalImg.src = photo.imageUrl;
     photoModalImg.alt = photo.title || "";
-    photoModalTitle.textContent = photo.title || "";
-    photoModalVisibility.textContent = photo.visibility === "MEMBERS" ? "공개" : "비공개";
-
-    const isOwner = currentUserId && photo.uploaderId === currentUserId;
-    settingsWrap.style.display = isOwner ? "block" : "none";
-    settingsMenu.classList.remove("open");
 
     photoModalOverlay.classList.remove("hidden");
   } catch (err) {
-    alert(err.message || "사진을 불러오지 못했습니다.");
+    const msg =
+      err.status === 403
+        ? "접근 권한이 없는 사진입니다."
+        : err.status === 404
+        ? "사진을 찾을 수 없습니다."
+        : err.message || "사진을 불러오지 못했습니다.";
+    alert(msg);
   }
 }
+
+// 표시용 imageUrl이 만료되어 로딩에 실패하면, 상세를 한 번 다시 받아 새 URL로 재시도한다.
+photoModalImg.addEventListener("error", async () => {
+  if (imgRetried || !currentPhoto) return;
+  imgRetried = true;
+  try {
+    const fresh = await apiFetch(`/api/photos/${encodeURIComponent(currentPhoto.photoId)}`);
+    currentPhoto = fresh;
+    photoModalImg.src = fresh.imageUrl;
+  } catch (e) {
+    // 재발급도 실패하면 그대로 둔다.
+  }
+});
 
 function closePhotoModal() {
   photoModalOverlay.classList.add("hidden");
@@ -310,6 +339,22 @@ photoModalOverlay.addEventListener("click", (e) => {
 settingsBtn.addEventListener("click", (e) => {
   e.stopPropagation();
   settingsMenu.classList.toggle("open");
+});
+
+downloadPhotoBtn.addEventListener("click", async () => {
+  if (!currentPhoto) return;
+  settingsMenu.classList.remove("open");
+  try {
+    const url = await fetchDownloadUrl(currentPhoto.photoId);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch (err) {
+    alert(err.message || "다운로드에 실패했습니다.");
+  }
 });
 document.addEventListener("click", (e) => {
   if (!settingsWrap.contains(e.target)) settingsMenu.classList.remove("open");
