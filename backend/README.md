@@ -208,6 +208,7 @@ S3 객체 검증에 실패한 경우 `FAILED` 상태를 추가하지 않고,
   "contentType": "image/jpeg",
   "size": 1024
 }
+```
 
 ### 동작
 
@@ -228,4 +229,48 @@ S3 객체 검증에 실패한 경우 `FAILED` 상태를 추가하지 않고,
   "photoId": "생성된 사진 ID",
   "uploadUrl": "S3 Presigned PUT URL"
 }
+```
 
+## 폴더 사진 목록 API
+
+로그인한 사용자가 특정 Folder의 사진 목록을 조회한다.
+
+### 요청
+
+`GET /api/folders/{folderId}/photos`
+
+페이지네이션은 사용하지 않으며 폴더 내 사진 목록 전체를 반환한다.
+
+### 조회 규칙
+
+- `READY` 상태 사진만 응답에 포함한다.
+- `PENDING` 상태 사진은 응답에 포함하지 않는다.
+- Folder 소유자가 조회하면 `PRIVATE`, `MEMBERS` 사진을 모두 반환한다.
+- Folder 비소유자가 조회하면 `visibility=MEMBERS`인 사진만 반환한다.
+- GSI `byFolderCreatedAt`을 사용해 최신 사진부터 조회한다.
+- GSI에서 조회한 `photoId`로 Photo 원본 레코드를 다시 조회해 현재 상태와 공개 범위를 확인한다.
+- 생성 후 10분이 지난 `PENDING` 사진은 목록 조회 시 S3 객체와 DynamoDB Photo 레코드를 정리한다.
+
+### 응답
+
+```json
+{
+  "photos": [
+    {
+      "photoId": "photo-123",
+      "thumbnailUrl": "S3 Presigned GET URL",
+      "visibility": "MEMBERS",
+      "createdAt": "2026-10-09T00:00:00Z"
+    }
+  ]
+}
+```
+### thumbnailUrl
+
+`thumbnailUrl`은 Private S3 객체를 화면에 표시하기 위한 Presigned GET URL이다.
+- 유효시간은 15분이다.
+- DynamoDB에는 저장하지 않는다.
+- 폴더 목록 API를 호출할 때마다 새로 생성한다.
+- 다운로드용 Presigned URL과는 별도로 사용한다.
+페이지네이션 없이 전체 목록을 스크롤 방식으로 표시하므로, 오래 열린 화면에서 아직 로드되지 않은 썸네일의 URL이 만료될 수 있다.
+이미지 로딩 실패 시 폴더 목록 API를 다시 호출해 새로운 `thumbnailUrl`을 받는 방식은 프론트엔드 담당자와 별도로 확인한다.
