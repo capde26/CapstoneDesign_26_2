@@ -601,6 +601,16 @@ editLinkInput.addEventListener("change", () => {
   if (url) stageEditUrl(url);
 });
 
+// 이미지 파일 교체: 업로드와 동일한 presigned 3단계(발급 → S3 전송 → 완료).
+async function replacePhotoFile(photoId, file) {
+  const prep = await apiFetch(`/api/photos/${encodeURIComponent(photoId)}/replace/prepare`, {
+    method: "POST",
+    body: { contentType: file.type, size: file.size, fileName: file.name || "image" },
+  });
+  await putFileToUrl(prep.uploadUrl, photoId, file);
+  await apiFetch(`/api/photos/${encodeURIComponent(photoId)}/replace/complete`, { method: "POST", body: {} });
+}
+
 editSaveBtn.addEventListener("click", async () => {
   if (!currentPhoto) return;
   editErrorEl.textContent = "";
@@ -610,25 +620,28 @@ editSaveBtn.addEventListener("click", async () => {
     stageEditUrl(editLinkInput.value.trim());
   }
 
-  let body;
-  let isForm;
-  if (editStagedState && editStagedState.kind === "file") {
-    body = new FormData();
-    body.append("file", editStagedState.file);
-    body.append("visibility", editVisibility);
-    isForm = true;
-  } else if (editStagedState && editStagedState.kind === "url") {
-    body = { imageUrl: editStagedState.url, visibility: editVisibility };
-    isForm = false;
-  } else {
-    // 현재 사진 유지(또는 X만 누른 경우) -> 공개 여부만 변경
-    body = { visibility: editVisibility };
-    isForm = false;
-  }
+  const photoId = currentPhoto.photoId;
+  const visibilityChanged = editVisibility !== currentPhoto.visibility;
+  const replacingFile = editStagedState && editStagedState.kind === "file";
+  const replacingUrl = editStagedState && editStagedState.kind === "url";
 
   editSaveBtn.disabled = true;
   try {
-    await apiFetch(`/api/photos/${encodeURIComponent(currentPhoto.photoId)}`, { method: "PATCH", body, isForm });
+    // 이미지 교체(선택 시) + 공개 범위 변경(바뀐 경우)
+    if (replacingFile) {
+      await replacePhotoFile(photoId, editStagedState.file);
+    } else if (replacingUrl) {
+      await apiFetch(`/api/photos/${encodeURIComponent(photoId)}/replace-url`, {
+        method: "POST",
+        body: { imageUrl: editStagedState.url },
+      });
+    }
+    if (visibilityChanged) {
+      await apiFetch(`/api/photos/${encodeURIComponent(photoId)}`, {
+        method: "PATCH",
+        body: { visibility: editVisibility },
+      });
+    }
     editModalOverlay.classList.add("hidden");
     closePhotoModal();
     loadPhotos();

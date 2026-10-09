@@ -244,6 +244,43 @@ export async function mockApiFetch(path, { method = "GET", body, isForm } = {}) 
     return mockDelay({ photoId, status: "READY" });
   }
 
+  // 사진 파일 교체 준비 (presigned 업로드 URL 발급처럼 응답)
+  m = pathname.match(/^\/api\/photos\/([^/]+)\/replace\/prepare$/);
+  if (m && method === "POST") {
+    const photo = findMockPhoto(m[1]);
+    if (!photo) throw mockError("사진을 찾을 수 없습니다.", 404);
+    if (photo.uploaderId !== currentUserId) throw mockError("본인 사진만 교체할 수 있습니다.", 403);
+    return mockDelay({ photoId: photo.photoId, uploadUrl: "mock://put/" + photo.photoId });
+  }
+
+  // 사진 파일 교체 완료 (이미지는 S3 PUT 단계에서 이미 교체됨)
+  m = pathname.match(/^\/api\/photos\/([^/]+)\/replace\/complete$/);
+  if (m && method === "POST") {
+    const photo = findMockPhoto(m[1]);
+    if (!photo) throw mockError("사진을 찾을 수 없습니다.", 404);
+    if (photo.uploaderId !== currentUserId) throw mockError("본인 사진만 교체할 수 있습니다.", 403);
+    photo.updatedAt = new Date().toISOString();
+    refreshFolderThumbnail(photo.folderId);
+    saveMockState();
+    return mockDelay({ photoId: photo.photoId });
+  }
+
+  // URL 이미지 교체 (한 번에 처리)
+  m = pathname.match(/^\/api\/photos\/([^/]+)\/replace-url$/);
+  if (m && method === "POST") {
+    const photo = findMockPhoto(m[1]);
+    if (!photo) throw mockError("사진을 찾을 수 없습니다.", 404);
+    if (photo.uploaderId !== currentUserId) throw mockError("본인 사진만 교체할 수 있습니다.", 403);
+    const payload = body || {};
+    if (!payload.imageUrl) throw mockError("이미지 URL이 필요합니다.", 400);
+    photo.imageUrl = payload.imageUrl;
+    photo.thumbnailUrl = payload.imageUrl;
+    photo.updatedAt = new Date().toISOString();
+    refreshFolderThumbnail(photo.folderId);
+    saveMockState();
+    return mockDelay({ photoId: photo.photoId });
+  }
+
   m = pathname.match(/^\/api\/photos\/([^/]+)\/download-url$/);
   if (m && method === "GET") {
     const photo = findMockPhoto(m[1]);
