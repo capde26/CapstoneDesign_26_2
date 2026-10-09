@@ -174,3 +174,13 @@ output "backend_ecr_repository_url" {
   description = "백엔드 Docker 이미지 저장소 주소"
   value       = aws_ecr_repository.backend.repository_url
 }
+
+output "backend_api_endpoint" {
+  description = "백엔드 HTTP API 기본 주소"
+  value       = aws_apigatewayv2_api.backend.api_endpoint
+}
+
+output "backend_vpc_link_id" {
+  description = "백엔드 연결용 VPC Link ID"
+  value       = aws_apigatewayv2_vpc_link.backend.id
+}
