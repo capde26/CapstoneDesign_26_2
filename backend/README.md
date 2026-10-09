@@ -178,3 +178,54 @@ S3 객체 검증에 실패한 경우 `FAILED` 상태를 추가하지 않고,
 
 실제 Cognito 설정값은 저장소에 직접 작성하지 않고 배포 환경에서 환경변수로 주입한다.
 
+## Folder metadata
+
+사용자별 Folder 정보는 DynamoDB Folder 테이블에 저장한다.
+
+- `folderId`: 사용자 폴더 ID이며 Cognito `sub`와 동일
+- `ownerId`: 폴더 소유자의 Cognito `sub`
+- `ownerName`: 현재는 Cognito `sub` 값을 저장
+- `folderName`: 최초 생성 시 Cognito `sub` 값을 저장하며 이후 변경 가능
+- `createdAt`: 폴더 생성 시각
+
+- PK: `folderId`
+- 사용자는 하나의 Folder만 가진다.
+- 사용자의 Folder가 없는 상태에서 Folder가 필요한 API가 호출되면 자동으로 생성한다.
+
+## 사진 업로드 준비 API
+
+로그인한 사용자가 자신의 Folder에 사진을 업로드하기 위한 Presigned PUT URL을 발급한다.
+
+### 요청
+
+`POST /api/folders/{folderId}/photos/prepare`
+
+요청 예시:
+
+```json
+{
+  "visibility": "PRIVATE",
+  "contentType": "image/jpeg",
+  "size": 1024
+}
+
+### 동작
+
+- 인증된 사용자의 Cognito `sub`와 `folderId`가 동일해야 한다.
+- Folder가 없으면 자동으로 생성한다.
+- JPG/JPEG(`image/jpeg`)만 허용한다.
+- 최대 파일 크기는 10MB이다.
+- Photo 메타데이터를 `PENDING` 상태로 저장한다.
+- S3 객체 키는 `{ownerId}/{photoId}` 형식을 사용한다.
+- Presigned PUT URL의 유효시간은 10분이다.
+- Presigned URL 서명 조건에는 `Content-Type`을 포함하지 않는다.
+- 업로드 완료 후 별도 완료 API에서 실제 S3 객체의 파일 형식과 크기를 다시 검증한다.
+
+### 응답
+
+```json
+{
+  "photoId": "생성된 사진 ID",
+  "uploadUrl": "S3 Presigned PUT URL"
+}
+
