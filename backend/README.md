@@ -40,6 +40,8 @@ http://localhost:8080/health
 - S3_BUCKET_NAME
 - DYNAMODB_FOLDERS_TABLE_NAME
 - DYNAMODB_PHOTOS_TABLE_NAME
+- COGNITO_ISSUER_URI
+- COGNITO_CLIENT_ID
 
 
 ## 공통 오류 응답
@@ -151,3 +153,28 @@ S3 객체 검증에 실패한 경우 `FAILED` 상태를 추가하지 않고,
 
 실제 AWS 자격증명이나 비밀값은 저장소에 커밋하지 않는다.
 배포 환경에서는 EC2 IAM Role의 임시 자격증명을 사용한다.
+
+## Cognito JWT 인증
+
+백엔드는 Cognito에서 발급한 Access Token을 Bearer Token으로 전달받아 검증한다.
+
+- `/health`는 인증 없이 접근 가능
+- `/api/**`는 유효한 Access Token이 필요
+- JWT 서명 검증
+- 발급자(`iss`) 검증
+- App Client(`client_id`) 검증
+- 만료시간(`exp`) 검증
+- `token_use=access` 검증
+- 검증된 JWT의 `sub`를 현재 사용자 ID로 사용
+
+클라이언트가 요청에 포함한 `ownerId`, `userId` 등의 사용자 식별값은 인증 기준으로 신뢰하지 않는다.
+
+### Cognito 환경변수
+
+| 환경변수 | 용도 |
+| --- | --- |
+| `COGNITO_ISSUER_URI` | Cognito User Pool의 JWT 발급자 URI |
+| `COGNITO_CLIENT_ID` | Cognito App Client ID |
+
+실제 Cognito 설정값은 저장소에 직접 작성하지 않고 배포 환경에서 환경변수로 주입한다.
+
