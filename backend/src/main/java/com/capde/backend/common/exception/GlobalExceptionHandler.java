@@ -11,6 +11,10 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -48,8 +52,22 @@ public class GlobalExceptionHandler {
                                 .body(response);
         }
 
+        @ExceptionHandler(NoResourceFoundException.class)
+        public ResponseEntity<ErrorResponse> handleNoResourceFoundException(
+                        NoResourceFoundException e) {
+                ErrorResponse response = new ErrorResponse(
+                                null,
+                                "요청한 경로를 찾을 수 없습니다.");
+
+                return ResponseEntity
+                                .status(HttpStatus.NOT_FOUND)
+                                .body(response);
+        }
+
         @ExceptionHandler(Exception.class)
         public ResponseEntity<ErrorResponse> handleException(Exception e) {
+
+                log.error("Unhandled exception occurred", e);
 
                 ErrorResponse response = new ErrorResponse(
                                 null,
@@ -83,5 +101,7 @@ public class GlobalExceptionHandler {
                                 .status(e.getStatus())
                                 .body(response);
         }
+
+        private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
 }
