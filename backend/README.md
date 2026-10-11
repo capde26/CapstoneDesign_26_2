@@ -30,7 +30,7 @@ http://localhost:8080/health
 - Backend: http://localhost:8080
 
 프론트엔드와 백엔드는 서로 다른 포트를 사용
-프론트엔드 연동을 위한 CORS 설정은 추후 적용
+프론트엔드 로컬 개발 주소(http://localhost:5500)에 대한 CORS 설정이 적용되어 있음
 
 ## 환경변수
 
@@ -185,7 +185,7 @@ S3 객체 검증에 실패한 경우 `FAILED` 상태를 추가하지 않고,
 - `folderId`: 사용자 폴더 ID이며 Cognito `sub`와 동일
 - `ownerId`: 폴더 소유자의 Cognito `sub`
 - `ownerName`: 현재는 Cognito `sub` 값을 저장
-- `folderName`: 최초 생성 시 Cognito `sub` 값을 저장하며 이후 변경 가능
+- `folderName`: 현재는 최초 생성 시 Cognito `sub` 값을 저장하며 별도 이름 변경 기능은 사용하지 않는다.
 - `createdAt`: 폴더 생성 시각
 
 - PK: `folderId`
@@ -319,6 +319,8 @@ S3 객체 검증에 실패한 경우 `FAILED` 상태를 추가하지 않고,
 - 비소유자가 PRIVATE 사진의 다운로드 URL을 요청하면 403을 반환한다.
 - 존재하지 않거나 READY가 아닌 사진은 404를 반환한다.
 - 다운로드용 S3 Presigned GET URL의 유효시간은 5분이다.
+- 다운로드 URL에는 `Content-Disposition: attachment`가 적용되어 브라우저에서 파일 다운로드로 처리된다.
+- 다운로드 파일명은 `{photoId}.jpg` 형식을 사용한다.
 
 ### 응답
 ```json
@@ -330,7 +332,8 @@ S3 객체 검증에 실패한 경우 `FAILED` 상태를 추가하지 않고,
 
 ### URL 용도 구분
 - `imageUrl`: 상세 화면에서 이미지를 표시하기 위한 URL
-- `downloadUrl`: 사용자가 다운로드 버튼을 눌렀을 때 사용하는 URL
+- `downloadUrl`: 사용자가 다운로드 버튼을 눌렀을 때 파일 다운로드에 사용하는 URL
+- `imageUrl`은 일반 이미지 조회용 Presigned GET URL이고, `downloadUrl`은 `Content-Disposition: attachment`가 적용된 다운로드 전용 Presigned GET URL이다.
 - 두 URL은 같은 용도로 사용하지 않는다.
 
 ## 사진 업로드 완료 API
@@ -398,3 +401,44 @@ S3 객체가 존재하지 않는 경우 해당 `PENDING` Photo 레코드를 삭�
 이미 `READY` 상태인 사진에 다시 완료 요청을 보내면 `409 Conflict`를 반환한다.
 
 프론트엔드는 이 경우 업로드 실패로 안내하지 않고 사진 목록을 다시 조회해 현재 상태를 표시하는 방식으로 처리한다.
+
+
+## 사진 공개 범위 변경
+
+PATCH /api/photos/{photoId}
+
+요청:
+{
+  "visibility": "PRIVATE"
+}
+
+또는:
+{
+  "visibility": "MEMBERS"
+}
+
+동작:
+- 사진 소유자만 변경 가능
+- READY 상태의 사진만 변경 가능
+- 같은 visibility로 다시 요청해도 200 OK
+- 사진 없음: 404
+- 소유자가 아님: 403
+- PENDING 등 변경 불가능한 상태: 409
+- 올바르지 않은 visibility 값: 400
+
+## 사진 삭제
+
+DELETE /api/photos/{photoId}
+
+성공 응답:
+{
+  "message": "사진이 삭제되었습니다."
+}
+
+동작:
+- 사진 소유자만 삭제 가능
+- S3 객체를 먼저 삭제한 뒤 DynamoDB 메타데이터 삭제
+- S3 삭제 실패 시 DynamoDB 데이터는 유지
+- S3 삭제 후 DynamoDB 삭제가 실패한 경우 같은 DELETE 요청으로 재시도 가능
+- 사진 없음: 404
+- 소유자가 아님: 403
