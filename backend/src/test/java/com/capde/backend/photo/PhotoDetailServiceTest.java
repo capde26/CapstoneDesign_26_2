@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.mockito.ArgumentCaptor;
 
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
@@ -247,5 +248,43 @@ class PhotoDetailServiceTest {
                                 1024L,
                                 "2026-10-09T00:00:00Z",
                                 "2026-10-09T00:00:00Z#" + photoId);
+        }
+
+        @Test
+        void downloadUrlUsesAttachmentContentDisposition() throws Exception {
+                Photo photo = mock(Photo.class);
+
+                when(photoRepository.findById("photo-123"))
+                                .thenReturn(Optional.of(photo));
+                when(photo.getOwnerId()).thenReturn("user-123");
+                when(photo.getStatus()).thenReturn(PhotoStatus.READY);
+                when(photo.getVisibility()).thenReturn(PhotoVisibility.PRIVATE);
+                when(photo.getObjectKey()).thenReturn("user-123/photo-123");
+                when(photo.getPhotoId()).thenReturn("photo-123");
+
+                PresignedGetObjectRequest presignedRequest = mock(PresignedGetObjectRequest.class);
+
+                when(s3Presigner.presignGetObject(any(GetObjectPresignRequest.class)))
+                                .thenReturn(presignedRequest);
+                when(presignedRequest.url())
+                                .thenReturn(URI.create("https://example.com/download").toURL());
+
+                PhotoDownloadUrlResponse response = photoDetailService.getDownloadUrl(
+                                "user-123",
+                                "photo-123");
+
+                ArgumentCaptor<GetObjectPresignRequest> captor = ArgumentCaptor.forClass(GetObjectPresignRequest.class);
+
+                verify(s3Presigner).presignGetObject(captor.capture());
+
+                GetObjectRequest getObjectRequest = captor.getValue().getObjectRequest();
+
+                assertEquals(
+                                "attachment; filename=\"photo-123.jpg\"",
+                                getObjectRequest.responseContentDisposition());
+
+                assertEquals(
+                                "https://example.com/download",
+                                response.downloadUrl());
         }
 }

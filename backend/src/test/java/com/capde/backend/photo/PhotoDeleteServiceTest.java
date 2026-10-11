@@ -1,0 +1,127 @@
+package com.capde.backend.photo;
+
+import com.capde.backend.photo.domain.Photo;
+import com.capde.backend.photo.repository.PhotoRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+class PhotoDeleteServiceTest {
+
+    private PhotoRepository photoRepository;
+    private S3Client s3Client;
+    private PhotoDeleteService photoDeleteService;
+
+    @BeforeEach
+    void setUp() {
+        photoRepository = mock(PhotoRepository.class);
+        s3Client = mock(S3Client.class);
+
+        photoDeleteService = new PhotoDeleteService(
+                photoRepository,
+                s3Client,
+                "test-bucket");
+    }
+
+    @Test
+    void ownerCanDeletePhoto() {
+        Photo photo = mock(Photo.class);
+
+        when(photoRepository.findById("photo-1"))
+                .thenReturn(Optional.of(photo));
+        when(photo.getOwnerId()).thenReturn("user-1");
+        when(photo.getObjectKey()).thenReturn("user-1/photo-1");
+
+        photoDeleteService.deletePhoto(
+                "user-1",
+                "photo-1");
+
+        verify(s3Client).deleteObject(any(DeleteObjectRequest.class));
+        verify(photoRepository).deleteById("photo-1");
+    }
+
+    @Test
+    void nonOwnerCannotDeletePhoto() {
+        Photo photo = mock(Photo.class);
+
+        when(photoRepository.findById("photo-1"))
+                .thenReturn(Optional.of(photo));
+        when(photo.getOwnerId()).thenReturn("owner");
+
+        assertThrows(
+                PhotoAccessException.class,
+                () -> photoDeleteService.deletePhoto(
+                        "other-user",
+                        "photo-1"));
+
+        verifyNoInteractions(s3Client);
+        verify(photoRepository, never()).deleteById(any());
+    }
+
+    @Test
+    void missingPhotoReturnsError() {
+        when(photoRepository.findById("photo-1"))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                PhotoAccessException.class,
+                () -> photoDeleteService.deletePhoto(
+                        "user-1",
+                        "photo-1"));
+
+        verifyNoInteractions(s3Client);
+        verify(photoRepository, never()).deleteById(any());
+    }
+
+    @Test
+    void s3FailureDoesNotDeleteDatabaseRecord() {
+        Photo photo = mock(Photo.class);
+
+        when(photoRepository.findById("photo-1"))
+                .thenReturn(Optional.of(photo));
+        when(photo.getOwnerId()).thenReturn("user-1");
+        when(photo.getObjectKey()).thenReturn("user-1/photo-1");
+
+        doThrow(RuntimeException.class)
+                .when(s3Client)
+                .deleteObject(any(DeleteObjectRequest.class));
+
+        assertThrows(
+                RuntimeException.class,
+                () -> photoDeleteService.deletePhoto(
+                        "user-1",
+                        "photo-1"));
+
+        verify(photoRepository, never()).deleteById(any());
+    }
+
+    @Test
+    void databaseFailureOccursAfterS3Deletion() {
+        Photo photo = mock(Photo.class);
+
+        when(photoRepository.findById("photo-1"))
+                .thenReturn(Optional.of(photo));
+        when(photo.getOwnerId()).thenReturn("user-1");
+        when(photo.getObjectKey()).thenReturn("user-1/photo-1");
+
+        doThrow(RuntimeException.class)
+                .when(photoRepository)
+                .deleteById("photo-1");
+
+        assertThrows(
+                RuntimeException.class,
+                () -> photoDeleteService.deletePhoto(
+                        "user-1",
+                        "photo-1"));
+
+        verify(s3Client).deleteObject(any(DeleteObjectRequest.class));
+        verify(photoRepository).deleteById("photo-1");
+    }
+}
