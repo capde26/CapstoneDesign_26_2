@@ -114,4 +114,13 @@ curl -i https://joj8q9j5ee.execute-api.ap-northeast-2.amazonaws.com/health
 - 이미지 태그: `sha-87c599c36ec2880d715a880fcbc6b8f6358c7817-38683183435-1`
 - 보관 컨테이너: `capstone-backend-backup-20261015044846-573409`
 - 외부 API `/health`: HTTP 200, `{"status":"UP"}` 확인
-- 격리된 복구 검증: 워크플로 반영 후 실행 결과를 추가한다.
+
+2026-10-15 격리된 복구 검증:
+
+- [Actions 실행 38684239618](https://github.com/capde26/CapstoneDesign_26_2/actions/runs/38684239618): 성공
+- SSM 명령 ID: `a675499d-604a-4bb8-931f-f3e9b0ad8bd4`
+- 잘못된 SERVER_PORT로 새 테스트 컨테이너의 health 실패 발생 확인
+- 배포 스크립트 종료 코드 1, 기존 테스트 컨테이너 ID 복원 및 health 정상 확인
+- `ROLLBACK_CHECK_PASSED` 출력 확인, 테스트 자원 정리 성공
+- 실제 서비스 이미지 유지, `running / unless-stopped`, 로컬 및 외부 health HTTP 200 확인
+- 서비스용 8080 컨테이너를 의도적으로 실패시키거나 교체하지 않고 동일 복구 로직을 검증했다.
