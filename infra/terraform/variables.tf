@@ -91,3 +91,13 @@ variable "backend_ami_id" {
     error_message = "유효한 AMI ID를 입력해야 합니다."
   }
 }
+
+variable "api_allowed_origins" {
+  description = "HTTP API의 브라우저 요청을 허용할 Origin"
+  type        = list(string)
+
+  default = [
+    "http://localhost:5500",
+    "http://127.0.0.1:5500",
+  ]
+}
