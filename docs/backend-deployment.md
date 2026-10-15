@@ -6,7 +6,7 @@
 - EC2: i-0ebb1f1ed7e5d9e24
 - 접속: AWS 콘솔의 EC2 Session Manager
 - IAM 역할: capstone-gallery-dev-backend
-- 마지막 배포 확인 이미지(2026-10-09): 967307910041.dkr.ecr.ap-northeast-2.amazonaws.com/capstone-gallery-dev-backend:folder-list-fix-20261009-f204c3b
+- 최신 자동 배포 이미지와 실행 결과: [백엔드 자동 배포 및 복구](backend-deployment-automation.md#실행-기록) 참조
 - 컨테이너: capstone-backend
 - 포트: 8080
 - 환경변수 파일: /opt/capstone-gallery/backend.env
@@ -73,8 +73,7 @@ S3 권한은 사진 버킷의 객체에, DynamoDB 삭제 권한은 사진 테이
 
 ## 후속 작업
 
-- 다운로드용 응답을 파일로 저장하도록 애플리케이션 동작 개선
-  (현재 사진은 웹에서 열리며, 파일 저장 성공으로 기록하지 않음)
+- 다운로드 파일 저장 문제는 2026-10-15 최신 백엔드 배포 후 실제 동작 검증 완료
 - 배포 확인용 8081 포트 후보 컨테이너의 잔존 여부 확인 및 정리
 
 ## Terraform 관리 참고
