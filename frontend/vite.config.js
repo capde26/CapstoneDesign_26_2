@@ -4,6 +4,7 @@ import { resolve } from "path";
 export default defineConfig({
   server: { port: 5500, strictPort: true },
   build: {
+    target: "es2022",
     rollupOptions: {
       input: {
         index: resolve(__dirname, "index.html"),
