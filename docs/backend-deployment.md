@@ -6,7 +6,7 @@
 - EC2: i-0ebb1f1ed7e5d9e24
 - 접속: AWS 콘솔의 EC2 Session Manager
 - IAM 역할: capstone-gallery-dev-backend
-- 이미지: 967307910041.dkr.ecr.ap-northeast-2.amazonaws.com/capstone-gallery-dev-backend:2a9e2b3
+- 마지막 배포 확인 이미지(2026-10-09): 967307910041.dkr.ecr.ap-northeast-2.amazonaws.com/capstone-gallery-dev-backend:folder-list-fix-20261009-f204c3b
 - 컨테이너: capstone-backend
 - 포트: 8080
 - 환경변수 파일: /opt/capstone-gallery/backend.env
@@ -46,12 +46,42 @@ curl -i http://localhost:8080/health
 - EC2 IAM 역할 확인
 - unless-stopped 재시작 정책 확인
 
-## 남은 작업
+## 애플리케이션의 S3·DynamoDB 접근 검증
 
-- S3·DynamoDB 기능이 포함된 백엔드 배포
-- 애플리케이션을 통한 S3·DynamoDB 실제 접근 검증
+2026-10-09에 S3·DynamoDB 기능을 포함한 백엔드를 EC2에 배포하고,
+8080 포트의 `/health`에서 HTTP 200과 `{"status":"UP"}` 응답을 확인했다.
+2026-10-15에는 작업자가 API Gateway에 연결된 로컬 프론트엔드에서
+Cognito 계정으로 로그인해 다음 동작의 성공을 확인했다.
+mock 모드는 사용하지 않았다.
+
+| 검증 동작 | 확인 결과 |
+| --- | --- |
+| 내 폴더에 테스트 JPG 업로드 | 애플리케이션의 사진 메타데이터 저장·업로드 완료 처리와 Presigned PUT URL을 통한 S3 업로드 성공 |
+| 업로드 후 페이지 새로고침 | DynamoDB에서 사진 메타데이터를 다시 조회해 목록 표시 성공 |
+| 사진 상세 열기 | 사진 상세 정보 조회와 Presigned GET URL을 통한 S3 이미지 표시 성공 |
+| 다운로드 버튼 클릭 | 사진이 웹에서 열리는 것을 확인했으며, 파일로 저장하는 동작은 별도 후속 작업 |
+
+위 결과는 작업자가 수행한 실제 애플리케이션 동작 확인에 근거한다.
+EC2 역할 확인이나 CLI의 `head-object` 성공만으로 애플리케이션 접근 성공을
+판정하지 않았다. Presigned URL을 사용한 파일 전송은 브라우저와 S3 사이에서
+이루어지며, 백엔드 EC2 역할의 권한으로 서명된다.
+
+만료된 PENDING 사진을 정리할 때 필요한 `s3:DeleteObject`와
+`dynamodb:DeleteItem`을 EC2 역할에 콘솔로 추가했다.
+동일한 권한을 `infra/terraform/iam.tf`에도 반영했다.
+S3 권한은 사진 버킷의 객체에, DynamoDB 삭제 권한은 사진 테이블에 한정한다.
+
+## 후속 작업
+
+- 다운로드용 응답을 파일로 저장하도록 애플리케이션 동작 개선
+  (현재 사진은 웹에서 열리며, 파일 저장 성공으로 기록하지 않음)
+- 배포 확인용 8081 포트 후보 컨테이너의 잔존 여부 확인 및 정리
 
 ## Terraform 관리 참고
 
 기존 EC2의 Launch Template 참조 버전은 "2"로 고정했다.
 버전을 변경할 때는 terraform plan에서 EC2 교체 여부를 확인한다.
+
+이번 검증 결과 정리에서는 AWS 상태를 변경하는 `terraform apply`를 실행하지 않았다.
+향후 적용 전에는 콘솔에서 변경한 IAM 정책과 Terraform 코드의 차이를
+`terraform plan`으로 확인한다.

@@ -39,6 +39,7 @@ data "aws_iam_policy_document" "backend_storage" {
     actions = [
       "s3:GetObject",
       "s3:PutObject",
+      "s3:DeleteObject",
     ]
 
     resources = [
@@ -70,6 +71,7 @@ data "aws_iam_policy_document" "backend_storage" {
       "dynamodb:BatchGetItem",
       "dynamodb:PutItem",
       "dynamodb:UpdateItem",
+      "dynamodb:DeleteItem",
     ]
 
     resources = [
