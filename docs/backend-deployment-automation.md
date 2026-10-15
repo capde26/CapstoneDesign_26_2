@@ -124,4 +124,3 @@ curl -i https://joj8q9j5ee.execute-api.ap-northeast-2.amazonaws.com/health
 - `ROLLBACK_CHECK_PASSED` 출력 확인, 테스트 자원 정리 성공
 - 실제 서비스 이미지 유지, `running / unless-stopped`, 로컬 및 외부 health HTTP 200 확인
 - 서비스용 8080 컨테이너를 의도적으로 실패시키거나 교체하지 않고 동일 복구 로직을 검증했다.
-
