@@ -149,3 +149,28 @@ output "s3_audit_logs_bucket_arn" {
   description = "감사 로그 버킷 ARN"
   value       = aws_s3_bucket.storage["audit_logs"].arn
 }
+
+output "backend_iam_role_arn" {
+  description = "백엔드 EC2의 IAM 역할 ARN"
+  value       = aws_iam_role.backend.arn
+}
+
+output "backend_instance_profile_name" {
+  description = "백엔드 EC2에 연결할 인스턴스 프로파일 이름"
+  value       = aws_iam_instance_profile.backend.name
+}
+
+output "backend_instance_id" {
+  description = "백엔드 EC2 인스턴스 ID"
+  value       = aws_instance.backend.id
+}
+
+output "backend_private_ip" {
+  description = "백엔드 EC2 사설 IP"
+  value       = aws_instance.backend.private_ip
+}
+
+output "backend_ecr_repository_url" {
+  description = "백엔드 Docker 이미지 저장소 주소"
+  value       = aws_ecr_repository.backend.repository_url
+}
