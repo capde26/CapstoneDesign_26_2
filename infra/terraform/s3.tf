@@ -122,7 +122,7 @@ resource "aws_s3_bucket_cors_configuration" "photos" {
   cors_rule {
     id = "frontend-photo-access"
 
-    allowed_origins = var.s3_allowed_origins
+    allowed_origins = distinct(concat(var.s3_allowed_origins, [local.frontend_origin]))
     allowed_methods = ["GET", "HEAD", "PUT"]
     allowed_headers = ["*"]
     expose_headers  = ["ETag"]

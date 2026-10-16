@@ -107,6 +107,7 @@ function mockError(message, status) {
 }
 
 export function isMockMode() {
+  if (!import.meta.env.DEV) return false;
   try {
     return localStorage.getItem("mockMode") === "1";
   } catch (e) {
