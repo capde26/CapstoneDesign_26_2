@@ -22,7 +22,7 @@ resource "aws_apigatewayv2_api" "backend" {
   protocol_type = "HTTP"
 
   cors_configuration {
-    allow_origins = var.api_allowed_origins
+    allow_origins = distinct(concat(var.api_allowed_origins, [local.frontend_origin]))
 
     allow_methods = [
       "GET",

@@ -1,0 +1,23 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ConfigureFrontendDistribution",
+      "Effect": "Allow",
+      "Action": ["cloudfront:CreateDistribution", "cloudfront:CreateDistributionWithTags", "cloudfront:GetDistribution", "cloudfront:GetDistributionConfig", "cloudfront:UpdateDistribution", "cloudfront:TagResource", "cloudfront:UntagResource", "cloudfront:ListTagsForResource", "cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
+      "Resource": "arn:aws:cloudfront::967307910041:distribution/*"
+    },
+    {
+      "Sid": "ConfigureOriginAccessControl",
+      "Effect": "Allow",
+      "Action": ["cloudfront:CreateOriginAccessControl", "cloudfront:GetOriginAccessControl", "cloudfront:GetOriginAccessControlConfig", "cloudfront:UpdateOriginAccessControl"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "InspectExistingCloudFront",
+      "Effect": "Allow",
+      "Action": ["cloudfront:ListDistributions", "cloudfront:ListOriginAccessControls"],
+      "Resource": "*"
+    }
+  ]
+}

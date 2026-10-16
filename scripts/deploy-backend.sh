@@ -3,6 +3,15 @@ set -Eeuo pipefail
 
 # 첫 번째 인자: ECR 이미지 태그
 IMAGE_TAG="${1:?이미지 태그가 필요합니다}"
+FRONTEND_URL="${2:-}"
+EXTRA_ENV=()
+if [[ -n "$FRONTEND_URL" ]]; then
+  [[ "$FRONTEND_URL" =~ ^https://[a-z0-9]+\.cloudfront\.net$ ]] || {
+    echo "유효하지 않은 프론트 배포 Origin입니다." >&2
+    exit 1
+  }
+  EXTRA_ENV=(--env "CORS_ALLOWED_ORIGINS=http://localhost:5500,http://127.0.0.1:5500,${FRONTEND_URL}")
+fi
 REGION="ap-northeast-2"
 REGISTRY="967307910041.dkr.ecr.ap-northeast-2.amazonaws.com"
 IMAGE="${REGISTRY}/capstone-gallery-dev-backend:${IMAGE_TAG}"
@@ -109,6 +118,7 @@ docker run -d \
   --log-opt mode=non-blocking \
   --log-opt max-buffer-size=4m \
   --env-file "$ENV_FILE" \
+  "${EXTRA_ENV[@]}" \
   -p 8080:8080 \
   "$IMAGE"
 

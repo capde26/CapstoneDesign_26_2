@@ -57,6 +57,7 @@ jobs:
       AWS_REGION: ${{ vars.AWS_REGION }}
       ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
       EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+      FRONTEND_URL: ${{ vars.FRONTEND_URL }}
 
     steps:
       - name: Checkout
@@ -108,6 +109,7 @@ jobs:
           script = pathlib.Path("scripts/deploy-backend.sh").read_bytes()
           encoded = base64.b64encode(script).decode("ascii")
           tag = shlex.quote(os.environ["IMAGE_TAG"])
+          frontend = shlex.quote(os.environ.get("FRONTEND_URL", ""))
 
           remote_script = "\n".join([
               "set -euo pipefail",
@@ -115,7 +117,7 @@ jobs:
               'deploy_file=$(mktemp /tmp/capstone-deploy.XXXXXX)',
               """trap 'rm -f "$deploy_file"' EXIT""",
               f"""printf '%s' '{encoded}' | base64 --decode > "$deploy_file" """,
-              f'bash "$deploy_file" {tag}',
+              f'bash "$deploy_file" {tag} {frontend}',
           ])
 
           parameters = {
