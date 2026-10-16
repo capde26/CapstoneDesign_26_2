@@ -6,6 +6,7 @@ import com.capde.backend.photo.domain.PhotoVisibility;
 import com.capde.backend.photo.dto.PhotoDetailResponse;
 import com.capde.backend.photo.dto.PhotoDownloadUrlResponse;
 import com.capde.backend.photo.repository.PhotoRepository;
+import com.capde.backend.common.logging.AccessDecisionLogger;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.mockito.ArgumentCaptor;
@@ -29,9 +30,12 @@ class PhotoDetailServiceTest {
 
         private final S3Presigner s3Presigner = mock(S3Presigner.class);
 
+        private final AccessDecisionLogger accessDecisionLogger = mock(AccessDecisionLogger.class);
+
         private final PhotoDetailService photoDetailService = new PhotoDetailService(
                         photoRepository,
                         s3Presigner,
+                        accessDecisionLogger,
                         "test-bucket");
 
         @Test
@@ -261,6 +265,7 @@ class PhotoDetailServiceTest {
                 when(photo.getVisibility()).thenReturn(PhotoVisibility.PRIVATE);
                 when(photo.getObjectKey()).thenReturn("user-123/photo-123");
                 when(photo.getPhotoId()).thenReturn("photo-123");
+                when(photo.getContentType()).thenReturn("image/jpeg");
 
                 PresignedGetObjectRequest presignedRequest = mock(PresignedGetObjectRequest.class);
 
@@ -287,4 +292,47 @@ class PhotoDetailServiceTest {
                                 "https://example.com/download",
                                 response.downloadUrl());
         }
+
+        @Test
+        void pngDownloadUrlUsesPngExtension() throws Exception {
+                Photo photo = createPhoto(
+                                "photo-123",
+                                "user-123",
+                                PhotoVisibility.PRIVATE,
+                                PhotoStatus.READY);
+
+                photo.setContentType("image/png");
+
+                when(photoRepository.findById("photo-123"))
+                                .thenReturn(Optional.of(photo));
+
+                PresignedGetObjectRequest presignedRequest = mock(PresignedGetObjectRequest.class);
+
+                when(presignedRequest.url())
+                                .thenReturn(URI.create("https://example.com/download").toURL());
+
+                when(s3Presigner.presignGetObject(
+                                any(GetObjectPresignRequest.class)))
+                                .thenReturn(presignedRequest);
+
+                PhotoDownloadUrlResponse response = photoDetailService.getDownloadUrl(
+                                "user-123",
+                                "photo-123");
+
+                ArgumentCaptor<GetObjectPresignRequest> captor = ArgumentCaptor.forClass(GetObjectPresignRequest.class);
+
+                verify(s3Presigner).presignGetObject(captor.capture());
+
+                GetObjectRequest getObjectRequest = captor.getValue().getObjectRequest();
+
+                assertEquals(
+                                "attachment; filename=\"photo-123.png\"",
+                                getObjectRequest.responseContentDisposition());
+
+                assertEquals("photo-123", response.photoId());
+                assertEquals(
+                                "https://example.com/download",
+                                response.downloadUrl());
+        }
+
 }

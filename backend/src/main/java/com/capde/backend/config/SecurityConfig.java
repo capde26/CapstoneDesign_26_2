@@ -1,5 +1,8 @@
 package com.capde.backend.config;
 
+import com.capde.backend.auth.CognitoJwtValidator;
+import com.capde.backend.common.logging.AccessDecisionLogger;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -8,13 +11,13 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
-import com.capde.backend.auth.CognitoJwtValidator;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtDecoders;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -36,7 +39,12 @@ public class SecurityConfig {
         private String allowedOrigins;
 
         @Bean
-        public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        public SecurityFilterChain securityFilterChain(
+                        HttpSecurity http,
+                        AccessDecisionLogger accessDecisionLogger) throws Exception {
+
+                BearerTokenAuthenticationEntryPoint defaultEntryPoint = new BearerTokenAuthenticationEntryPoint();
+
                 http
                                 .csrf(csrf -> csrf.disable())
                                 .cors(Customizer.withDefaults())
@@ -46,7 +54,27 @@ public class SecurityConfig {
                                                 .requestMatchers("/health").permitAll()
                                                 .requestMatchers("/api/**").authenticated()
                                                 .anyRequest().permitAll())
-                                .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
+                                .oauth2ResourceServer(oauth2 -> oauth2
+                                                .authenticationEntryPoint((request, response, exception) -> {
+
+                                                        if (request.getRequestURI().startsWith(
+                                                                        request.getContextPath() + "/api/")) {
+
+                                                                accessDecisionLogger.log(
+                                                                                null,
+                                                                                null,
+                                                                                null,
+                                                                                null,
+                                                                                "DENY",
+                                                                                "UNAUTHENTICATED");
+                                                        }
+
+                                                        defaultEntryPoint.commence(
+                                                                        request,
+                                                                        response,
+                                                                        exception);
+                                                })
+                                                .jwt(Customizer.withDefaults()));
 
                 return http.build();
         }

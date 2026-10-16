@@ -13,6 +13,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
@@ -68,7 +69,10 @@ public class GlobalExceptionHandler {
         public ResponseEntity<ErrorResponse> handleException(Exception e) {
 
                 // Exception messages/cause chains can contain signed URLs or credentials.
-                log.error("event=unhandled_exception type={}", e.getClass().getName());
+                log.error(
+                                "event=unhandled_exception type={} requestId={}",
+                                e.getClass().getName(),
+                                MDC.get("requestId"));
 
                 ErrorResponse response = new ErrorResponse(
                                 null,

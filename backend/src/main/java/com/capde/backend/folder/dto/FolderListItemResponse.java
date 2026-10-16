@@ -5,6 +5,7 @@ public record FolderListItemResponse(
         String ownerId,
         String ownerName,
         String folderName,
-        String createdAt
+        String createdAt,
+        String thumbnailUrl
 ) {
 }
