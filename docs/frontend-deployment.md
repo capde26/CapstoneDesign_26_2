@@ -84,7 +84,7 @@ CloudFront 원본 요청 로그는 토큰/URL query 저장 가능성을 고려�
 - 새 웹 Origin의 API preflight 200, 브라우저에서 API `/health` 200, 보호 `/api/folders` 무토큰 401 확인.
 - [마무리 프론트 배포](https://github.com/capde26/CapstoneDesign_26_2/actions/runs/38894961356) HTTPS 페이지 검사 성공.
 - 배포 화면의 개발용 테스트 로그인 버튼은 production에서 숨기고 Vite dev에서만 표시한다.
-- **남은 완료 확인:** 사용자 실제 계정으로 새 HTTPS 주소에서 로그인 후 폴더 목록 및 사진 상세 호출 성공을 확인한다. 토큰·비밀번호를 수집하지 않는다.
+- 사용자가 새 HTTPS 주소에서 실제 Cognito 로그인 성공을 확인했다. 같은 시각대 CloudWatch API 접근 로그에서 CORS OPTIONS 200과 인증된 보호 경로 요청 200을 확인해, 웹 주소 로그인 및 보호 API 호출 완료 기준을 검증했다. 사용자 비밀번호나 토큰은 수집하지 않았다.
 
 참고: [CloudFront OAC](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html),
 [관리형 캐시 정책](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-cache-policies.html),
