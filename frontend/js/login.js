@@ -65,7 +65,10 @@ newPasswordForm.addEventListener("submit", async (e) => {
   }
 });
 
-document.getElementById("mock-login-btn").addEventListener("click", () => {
-  localStorage.setItem("mockMode", "1");
-  window.location.href = "home.html";
-});
+if (import.meta.env.DEV) {
+  document.getElementById("development-tools").classList.remove("hidden");
+  document.getElementById("mock-login-btn").addEventListener("click", () => {
+    localStorage.setItem("mockMode", "1");
+    window.location.href = "home.html";
+  });
+}
