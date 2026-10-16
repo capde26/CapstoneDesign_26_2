@@ -167,4 +167,27 @@ aws ce get-cost-and-usage --region us-east-1 --time-period Start=2026-10-01,End=
 - CloudTrail IsLogging=true, ManagementEvents 및 사진 버킷 객체 한정 셀렉터 확인. 감사 S3에 관리 이벤트 파일 전달, LatestDeliveryError 없음 확인.
 - 수집한 앱 기동 로그 18건에서 Authorization/Bearer/서명 URL/보안 토큰/secret key 패턴 0건. 이는 해당 표본 검사 결과이며 모든 향후 로그의 부재를 보장하지 않는다.
 - `terraform plan -destroy`를 실행해 정리 계획 생성 성공. `-out` 없이 검토만 했으며 실제 삭제는 하지 않았다. 감사 버킷 보존/버전 삭제 승인 등 위 절차가 선행되어야 한다.
-- **남은 검증:** 로그인 사용자의 테스트 JPG 업로드·상세·다운로드에 따른 앱 URL 발급 로그와 S3 데이터 이벤트를 동일 객체 해시로 대조하고, 해당 로그 표본의 민감정보를 점검한다. 아직 이슈를 완료 처리하지 않는다.
+- 로그인 사용자 테스트 후 아래 실제 데이터 이벤트 대조까지 완료했다.
+
+### 로그인 사용자 사진 테스트 대조
+
+2026-10-16 사용자가 테스트 JPG 업로드·상세 보기·다운로드를 완료한 후 확인했다.
+테스트 객체의 SHA-256 해시 `46a97412c49b9292b5c4cc1d0836eec6c1f47d9efc5d03017cf274abe322d817`가 앱과 CloudTrail에서 일치했다.
+
+| 기록 | 시각(UTC) | 확인 결과 |
+| --- | --- | --- |
+| 앱 UPLOAD URL 발급 | 06:40:08 | PUT, 유효시간 600초 |
+| 앱 DETAIL URL 발급 | 06:40:14 | GET, 유효시간 900초 |
+| 앱 DOWNLOAD URL 발급 | 06:40:24 | GET, 유효시간 300초 |
+| CloudTrail PutObject | 06:40:10 | errorCode 없음 |
+| CloudTrail HeadObject | 06:40:10 | errorCode 없음 |
+| CloudTrail GetObject | 06:40:13, 06:40:18, 06:40:25 | 모두 errorCode 없음 |
+
+PutObject eventID는 `fbb7b7b1-c0b1-47ad-832c-c94b631aab02`, 마지막 GetObject eventID는
+`d1d9f432-3ac8-4b83-93a1-a4478f21e02a`이다. 원본 URL·토큰·사용자 이름·원본 객체 키는 문서에 기록하지 않았다.
+앱 발급과 S3 API 접근은 별도 기록이며 같은 객체 해시와 시간대로 대조했다. 각 GET이 어느 발급 URL을 사용했는지까지 일대일로 증명하는 것은 아니다.
+사용자가 다운로드 성공을 확인했으며 S3 이벤트 자체로 로컬 파일 저장 완료를 판정하지 않는다.
+
+테스트 이후 앱 로그 26건(발급 로그 8건 포함)을 점검했고 Authorization/Bearer/X-Amz-Signature/
+X-Amz-Security-Token/AWS_SECRET_ACCESS_KEY 패턴은 각각 0건이었다. 발급 로그는 허용한 필드만 기록됐다.
+CloudTrail 원본은 감사 저장소에 제한해 보관하고 공유 시 요약 도구를 사용한다.
