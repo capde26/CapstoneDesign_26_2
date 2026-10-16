@@ -101,6 +101,13 @@ docker rename "$CONTAINER" "$BACKUP"
 docker run -d \
   --name "$CONTAINER" \
   --restart unless-stopped \
+  --log-driver awslogs \
+  --log-opt awslogs-region="$REGION" \
+  --log-opt awslogs-group="/capstone/dev/backend" \
+  --log-opt awslogs-create-group=false \
+  --log-opt awslogs-stream="${CONTAINER}-${IMAGE_TAG}-$(date -u +%Y%m%d%H%M%S)-$$" \
+  --log-opt mode=non-blocking \
+  --log-opt max-buffer-size=4m \
   --env-file "$ENV_FILE" \
   -p 8080:8080 \
   "$IMAGE"

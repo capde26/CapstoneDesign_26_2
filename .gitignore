@@ -20,3 +20,4 @@ crash.*.log
 !*.tfvars.example
 backend.hcl
 .DS_Store
+__pycache__/

@@ -1,5 +1,7 @@
 package com.capde.backend.photo;
 
+import com.capde.backend.common.audit.PresignedUrlAudit;
+
 import com.capde.backend.folder.Folder;
 import com.capde.backend.folder.FolderService;
 import com.capde.backend.photo.domain.Photo;
@@ -94,6 +96,8 @@ public class PhotoUploadService {
                 s3Presigner.presignPutObject(presignRequest)
                         .url()
                         .toString();
+
+        PresignedUrlAudit.issued(PresignedUrlAudit.Purpose.UPLOAD, objectKey, Duration.ofMinutes(10));
 
         return new PhotoUploadPrepareResponse(
                 photoId,

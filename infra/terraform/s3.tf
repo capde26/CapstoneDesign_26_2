@@ -69,7 +69,7 @@ resource "aws_s3_bucket_policy" "storage" {
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
+    Statement = concat([
       {
         Sid       = "DenyInsecureTransport"
         Effect    = "Deny"
@@ -86,7 +86,29 @@ resource "aws_s3_bucket_policy" "storage" {
           }
         }
       },
-    ]
+      ], each.key == "audit_logs" ? [
+      {
+        Sid       = "CloudTrailBucketAclCheck"
+        Effect    = "Allow"
+        Principal = { Service = "cloudtrail.amazonaws.com" }
+        Action    = "s3:GetBucketAcl"
+        Resource  = each.value.arn
+        Condition = { StringEquals = { "aws:SourceArn" = local.audit_trail_arn } }
+      },
+      {
+        Sid       = "CloudTrailWrite"
+        Effect    = "Allow"
+        Principal = { Service = "cloudtrail.amazonaws.com" }
+        Action    = "s3:PutObject"
+        Resource  = "${each.value.arn}/cloudtrail/AWSLogs/${data.aws_caller_identity.current.account_id}/*"
+        Condition = {
+          StringEquals = {
+            "aws:SourceArn" = local.audit_trail_arn
+            "s3:x-amz-acl"  = "bucket-owner-full-control"
+          }
+        }
+      },
+    ] : [])
   })
 
   depends_on = [
