@@ -69,7 +69,19 @@ CloudFront 원본 요청 로그는 토큰/URL query 저장 가능성을 고려�
 
 프론트 npm ci/build와 백엔드 test/bootJar, Terraform validate를 통과했다.
 배포 런타임 의존성 npm audit --omit=dev 결과 0건. 기존 개발용 도구 의존성에는 3건이 있으며 이번 변경은 버전 업그레이드를 포함하지 않는다.
-실제 AWS 적용과 웹 주소 로그인 검증 결과는 적용 후 이 문서에 기록한다.
+2026-10-16 실제 적용:
+
+- 웹 주소: **https://d1r1zz2d2pdook.cloudfront.net**
+- CloudFront: `E2FJYLBEKFQNJZ`, S3: `capstone-gallery-dev-frontend-967307910041`.
+- 승인 후 `CapstoneIssue28Frontend` 관리형 작업 정책을 tthungjun에 연결했다. 기존 CloudFront 배포는 없었다.
+- Terraform apply: **10 added, 2 changed, 0 destroyed**. 적용 후 plan: **No changes**.
+- [프론트 배포](https://github.com/capde26/CapstoneDesign_26_2/actions/runs/38893418857), [백엔드 CORS 배포](https://github.com/capde26/CapstoneDesign_26_2/actions/runs/38893418773) 성공.
+- HTTP는 301 HTTPS 이동, HTTPS 로그인 HTML은 200/no-store, HSTS/nosniff/SAMEORIGIN 확인.
+- 배포된 index.html을 S3 URL로 직접 조회하면 403. CloudFront 경유로만 정적 파일 조회 가능.
+- 실제 Chrome에서 `/` → `/login.html`, 로그인 폼 표시, mockMode=1이어도 비인증 `/home.html` → 로그인 이동 확인. JS 오류 없음.
+- 사진 S3에 새 Origin의 PUT 사전 요청 200, 정확한 Allow-Origin 확인.
+- 배포 화면의 개발용 테스트 로그인 버튼은 production에서 숨기고 Vite dev에서만 표시한다.
+- **남은 완료 확인:** 사용자 실제 계정으로 새 HTTPS 주소에서 로그인 후 폴더 목록 및 사진 상세 호출 성공을 확인한다. 토큰·비밀번호를 수집하지 않는다.
 
 참고: [CloudFront OAC](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html),
 [관리형 캐시 정책](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-cache-policies.html),
