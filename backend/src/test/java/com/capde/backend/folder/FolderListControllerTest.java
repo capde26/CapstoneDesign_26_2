@@ -70,7 +70,8 @@ class FolderListControllerTest {
                                         "user-123",
                                         "user-123",
                                         "user-123",
-                                        "2026-10-09T00:00:00Z"
+                                        "2026-10-09T00:00:00Z",
+                                        null
                                 )
                         )
                 );

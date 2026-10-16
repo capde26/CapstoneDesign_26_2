@@ -4,122 +4,148 @@ import com.capde.backend.photo.domain.Photo;
 import com.capde.backend.photo.domain.PhotoStatus;
 import com.capde.backend.photo.domain.PhotoVisibility;
 import com.capde.backend.photo.repository.PhotoRepository;
+import com.capde.backend.common.logging.AccessDecisionLogger;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 class PhotoVisibilityServiceTest {
 
-    private PhotoRepository photoRepository;
-    private PhotoVisibilityService photoVisibilityService;
+        private PhotoRepository photoRepository;
+        private AccessDecisionLogger accessDecisionLogger;
+        private PhotoVisibilityService photoVisibilityService;
 
-    @BeforeEach
-    void setUp() {
-        photoRepository = mock(PhotoRepository.class);
-        photoVisibilityService = new PhotoVisibilityService(photoRepository);
-    }
+        @BeforeEach
+        void setUp() {
+                photoRepository = mock(PhotoRepository.class);
+                accessDecisionLogger = mock(AccessDecisionLogger.class);
 
-    @Test
-    void ownerCanChangeVisibility() {
-        Photo photo = mock(Photo.class);
+                photoVisibilityService = new PhotoVisibilityService(
+                                photoRepository,
+                                accessDecisionLogger);
+        }
 
-        when(photoRepository.findById("photo-1"))
-                .thenReturn(Optional.of(photo));
-        when(photo.getOwnerId()).thenReturn("user-1");
-        when(photo.getStatus()).thenReturn(PhotoStatus.READY);
-        when(photo.getVisibility()).thenReturn(PhotoVisibility.PRIVATE);
+        @Test
+        void ownerCanChangeVisibility() {
+                Photo photo = mock(Photo.class);
 
-        photoVisibilityService.updateVisibility(
-                "user-1",
-                "photo-1",
-                PhotoVisibility.MEMBERS);
+                when(photoRepository.findById("photo-1"))
+                                .thenReturn(Optional.of(photo));
+                when(photo.getOwnerId()).thenReturn("user-1");
+                when(photo.getStatus()).thenReturn(PhotoStatus.READY);
+                when(photo.getVisibility()).thenReturn(PhotoVisibility.PRIVATE);
 
-        verify(photo).setVisibility(PhotoVisibility.MEMBERS);
-        verify(photoRepository).save(photo);
-    }
+                photoVisibilityService.updateVisibility(
+                                "user-1",
+                                "photo-1",
+                                PhotoVisibility.MEMBERS);
 
-    @Test
-    void sameVisibilityReturnsSuccessWithoutSave() {
-        Photo photo = mock(Photo.class);
+                verify(photo).setVisibility(PhotoVisibility.MEMBERS);
+                verify(photoRepository).save(photo);
+                verify(accessDecisionLogger).log(
+                                "user-1", "photo-1", "user-1", "MEMBERS",
+                                "ALLOW", "OWNER_UPDATED");
+        }
 
-        when(photoRepository.findById("photo-1"))
-                .thenReturn(Optional.of(photo));
-        when(photo.getOwnerId()).thenReturn("user-1");
-        when(photo.getStatus()).thenReturn(PhotoStatus.READY);
-        when(photo.getVisibility()).thenReturn(PhotoVisibility.PRIVATE);
+        @Test
+        void sameVisibilityReturnsSuccessWithoutSave() {
+                Photo photo = mock(Photo.class);
 
-        photoVisibilityService.updateVisibility(
-                "user-1",
-                "photo-1",
-                PhotoVisibility.PRIVATE);
+                when(photoRepository.findById("photo-1"))
+                                .thenReturn(Optional.of(photo));
+                when(photo.getOwnerId()).thenReturn("user-1");
+                when(photo.getStatus()).thenReturn(PhotoStatus.READY);
+                when(photo.getVisibility()).thenReturn(PhotoVisibility.PRIVATE);
 
-        verify(photo, never()).setVisibility(any());
-        verify(photoRepository, never()).save(any());
-    }
+                photoVisibilityService.updateVisibility(
+                                "user-1",
+                                "photo-1",
+                                PhotoVisibility.PRIVATE);
 
-    @Test
-    void nonOwnerCannotChangeVisibility() {
-        Photo photo = mock(Photo.class);
+                verify(photo, never()).setVisibility(any());
+                verify(photoRepository, never()).save(any());
+                verify(accessDecisionLogger).log(
+                                "user-1", "photo-1", "user-1", "PRIVATE",
+                                "ALLOW", "OWNER_NO_CHANGE");
+        }
 
-        when(photoRepository.findById("photo-1"))
-                .thenReturn(Optional.of(photo));
-        when(photo.getOwnerId()).thenReturn("owner");
+        @Test
+        void nonOwnerCannotChangeVisibility() {
+                Photo photo = mock(Photo.class);
 
-        assertThrows(
-                PhotoAccessException.class,
-                () -> photoVisibilityService.updateVisibility(
-                        "other-user",
-                        "photo-1",
-                        PhotoVisibility.MEMBERS));
+                when(photoRepository.findById("photo-1"))
+                                .thenReturn(Optional.of(photo));
+                when(photo.getOwnerId()).thenReturn("owner");
 
-        verify(photoRepository, never()).save(any());
-    }
+                assertThrows(
+                                PhotoAccessException.class,
+                                () -> photoVisibilityService.updateVisibility(
+                                                "other-user",
+                                                "photo-1",
+                                                PhotoVisibility.MEMBERS));
 
-    @Test
-    void pendingPhotoCannotChangeVisibility() {
-        Photo photo = mock(Photo.class);
+                verify(photoRepository, never()).save(any());
+                verify(accessDecisionLogger).log(
+                                "other-user", "photo-1", "owner", null,
+                                "DENY", "NOT_OWNER");
+        }
 
-        when(photoRepository.findById("photo-1"))
-                .thenReturn(Optional.of(photo));
-        when(photo.getOwnerId()).thenReturn("user-1");
-        when(photo.getStatus()).thenReturn(PhotoStatus.PENDING);
+        @Test
+        void pendingPhotoCannotChangeVisibility() {
+                Photo photo = mock(Photo.class);
 
-        assertThrows(
-                PhotoAccessException.class,
-                () -> photoVisibilityService.updateVisibility(
-                        "user-1",
-                        "photo-1",
-                        PhotoVisibility.MEMBERS));
+                when(photoRepository.findById("photo-1"))
+                                .thenReturn(Optional.of(photo));
+                when(photo.getOwnerId()).thenReturn("user-1");
+                when(photo.getStatus()).thenReturn(PhotoStatus.PENDING);
 
-        verify(photoRepository, never()).save(any());
-    }
+                assertThrows(
+                                PhotoAccessException.class,
+                                () -> photoVisibilityService.updateVisibility(
+                                                "user-1",
+                                                "photo-1",
+                                                PhotoVisibility.MEMBERS));
 
-    @Test
-    void missingPhotoReturnsError() {
-        when(photoRepository.findById("photo-1"))
-                .thenReturn(Optional.empty());
+                verify(photoRepository, never()).save(any());
+                verify(accessDecisionLogger).log(
+                                "user-1", "photo-1", "user-1", null,
+                                "DENY", "PHOTO_NOT_READY");
+        }
 
-        assertThrows(
-                PhotoAccessException.class,
-                () -> photoVisibilityService.updateVisibility(
-                        "user-1",
-                        "photo-1",
-                        PhotoVisibility.MEMBERS));
-    }
+        @Test
+        void missingPhotoReturnsError() {
+                when(photoRepository.findById("photo-1"))
+                                .thenReturn(Optional.empty());
 
-    @Test
-    void nullVisibilityReturnsError() {
-        assertThrows(
-                PhotoAccessException.class,
-                () -> photoVisibilityService.updateVisibility(
-                        "user-1",
-                        "photo-1",
-                        null));
+                assertThrows(
+                                PhotoAccessException.class,
+                                () -> photoVisibilityService.updateVisibility(
+                                                "user-1",
+                                                "photo-1",
+                                                PhotoVisibility.MEMBERS));
+                verify(accessDecisionLogger).log(
+                                "user-1", "photo-1", null, null,
+                                "DENY", "PHOTO_NOT_FOUND");
+        }
 
-        verifyNoInteractions(photoRepository);
-    }
+        @Test
+        void nullVisibilityReturnsError() {
+                assertThrows(
+                                PhotoAccessException.class,
+                                () -> photoVisibilityService.updateVisibility(
+                                                "user-1",
+                                                "photo-1",
+                                                null));
+
+                verifyNoInteractions(photoRepository);
+                verify(accessDecisionLogger).log(
+                                "user-1", "photo-1", null, null,
+                                "DENY", "INVALID_VISIBILITY");
+        }
 }

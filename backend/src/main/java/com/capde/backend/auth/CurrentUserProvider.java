@@ -1,3 +1,4 @@
+
 package com.capde.backend.auth;
 
 import org.springframework.security.core.Authentication;
@@ -9,11 +10,17 @@ import org.springframework.stereotype.Component;
 public class CurrentUserProvider {
 
     public String getCurrentUserId() {
+        return getCurrentJwt().getSubject();
+    }
+
+    public String getCurrentAccessToken() {
+        return getCurrentJwt().getTokenValue();
+    }
+
+    private Jwt getCurrentJwt() {
         Authentication authentication =
                 SecurityContextHolder.getContext().getAuthentication();
 
-        Jwt jwt = (Jwt) authentication.getPrincipal();
-
-        return jwt.getSubject();
+        return (Jwt) authentication.getPrincipal();
     }
 }

@@ -1,5 +1,7 @@
+
 package com.capde.backend.photo;
 
+import com.capde.backend.common.logging.AccessDecisionLogger;
 import com.capde.backend.photo.domain.Photo;
 import com.capde.backend.photo.repository.PhotoRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -13,14 +15,17 @@ public class PhotoDeleteService {
 
     private final PhotoRepository photoRepository;
     private final S3Client s3Client;
+    private final AccessDecisionLogger accessDecisionLogger;
     private final String bucketName;
 
     public PhotoDeleteService(
             PhotoRepository photoRepository,
             S3Client s3Client,
+            AccessDecisionLogger accessDecisionLogger,
             @Value("${S3_BUCKET_NAME}") String bucketName) {
         this.photoRepository = photoRepository;
         this.s3Client = s3Client;
+        this.accessDecisionLogger = accessDecisionLogger;
         this.bucketName = bucketName;
     }
 
@@ -29,11 +34,26 @@ public class PhotoDeleteService {
             String photoId) {
 
         Photo photo = photoRepository.findById(photoId)
-                .orElseThrow(() -> new PhotoAccessException(
-                        HttpStatus.NOT_FOUND,
-                        "사진을 찾을 수 없습니다."));
+                .orElseThrow(() -> {
+                    accessDecisionLogger.log(
+                            currentUserId, photoId, null, null,
+                            "DENY", "PHOTO_NOT_FOUND");
 
-        if (!currentUserId.equals(photo.getOwnerId())) {
+                    return new PhotoAccessException(
+                            HttpStatus.NOT_FOUND,
+                            "사진을 찾을 수 없습니다.");
+                });
+
+        String ownerId = photo.getOwnerId();
+        String visibility = photo.getVisibility() != null
+                ? photo.getVisibility().name()
+                : null;
+
+        if (!currentUserId.equals(ownerId)) {
+            accessDecisionLogger.log(
+                    currentUserId, photoId, ownerId, visibility,
+                    "DENY", "NOT_OWNER");
+
             throw new PhotoAccessException(
                     HttpStatus.FORBIDDEN,
                     "이 사진을 삭제할 권한이 없습니다.");
@@ -47,5 +67,9 @@ public class PhotoDeleteService {
         s3Client.deleteObject(deleteObjectRequest);
 
         photoRepository.deleteById(photoId);
+
+        accessDecisionLogger.log(
+                currentUserId, photoId, ownerId, visibility,
+                "ALLOW", "OWNER_DELETED");
     }
 }

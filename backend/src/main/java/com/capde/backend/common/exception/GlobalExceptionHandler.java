@@ -13,6 +13,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
@@ -67,7 +68,10 @@ public class GlobalExceptionHandler {
         @ExceptionHandler(Exception.class)
         public ResponseEntity<ErrorResponse> handleException(Exception e) {
 
-                log.error("Unhandled exception occurred", e);
+                log.error(
+                                "Unhandled exception requestId={} exceptionType={}",
+                                MDC.get("requestId"),
+                                e.getClass().getSimpleName());
 
                 ErrorResponse response = new ErrorResponse(
                                 null,
