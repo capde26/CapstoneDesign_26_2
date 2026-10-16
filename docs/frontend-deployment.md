@@ -79,7 +79,10 @@ CloudFront 원본 요청 로그는 토큰/URL query 저장 가능성을 고려�
 - HTTP는 301 HTTPS 이동, HTTPS 로그인 HTML은 200/no-store, HSTS/nosniff/SAMEORIGIN 확인.
 - 배포된 index.html을 S3 URL로 직접 조회하면 403. CloudFront 경유로만 정적 파일 조회 가능.
 - 실제 Chrome에서 `/` → `/login.html`, 로그인 폼 표시, mockMode=1이어도 비인증 `/home.html` → 로그인 이동 확인. JS 오류 없음.
+- 후속 production 빌드에서 개발용 테스트 로그인 버튼이 숨겨진 것을 Chrome과 실제 HTTPS HTML에서 확인.
 - 사진 S3에 새 Origin의 PUT 사전 요청 200, 정확한 Allow-Origin 확인.
+- 새 웹 Origin의 API preflight 200, 브라우저에서 API `/health` 200, 보호 `/api/folders` 무토큰 401 확인.
+- [마무리 프론트 배포](https://github.com/capde26/CapstoneDesign_26_2/actions/runs/38894961356) HTTPS 페이지 검사 성공.
 - 배포 화면의 개발용 테스트 로그인 버튼은 production에서 숨기고 Vite dev에서만 표시한다.
 - **남은 완료 확인:** 사용자 실제 계정으로 새 HTTPS 주소에서 로그인 후 폴더 목록 및 사진 상세 호출 성공을 확인한다. 토큰·비밀번호를 수집하지 않는다.
 
