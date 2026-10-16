@@ -26,7 +26,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(properties = {
                 "spring.security.oauth2.resourceserver.jwt.issuer-uri=test-issuer",
-                "cognito.client-id=test-client-id"
+                "cognito.client-id=test-client-id",
+                "CORS_ALLOWED_ORIGINS=http://localhost:5500,https://test.cloudfront.net"
 })
 @AutoConfigureMockMvc
 @Import(SecurityConfigTest.TestController.class)
@@ -133,5 +134,23 @@ class SecurityConfigTest {
                                                 .header("Access-Control-Request-Method", "GET")
                                                 .header("Access-Control-Request-Headers", "Authorization"))
                                 .andExpect(status().isForbidden());
+        }
+
+        @Test
+        void hostedOriginCanCallProtectedApiWithValidToken() throws Exception {
+                Jwt jwt = new Jwt("valid-token", Instant.now(), Instant.now().plusSeconds(300),
+                                Map.of("alg", "RS256"), Map.of("sub", "user-123"));
+                when(jwtDecoder.decode("valid-token")).thenReturn(jwt);
+                mockMvc.perform(get("/api/test")
+                                .header("Origin", "https://test.cloudfront.net")
+                                .header("Authorization", "Bearer valid-token"))
+                                .andExpect(status().isOk())
+                                .andExpect(header().string("Access-Control-Allow-Origin", "https://test.cloudfront.net"));
+        }
+
+        @Test
+        void hostedOriginDoesNotBypassAuthentication() throws Exception {
+                mockMvc.perform(get("/api/test").header("Origin", "https://test.cloudfront.net"))
+                                .andExpect(status().isUnauthorized());
         }
 }

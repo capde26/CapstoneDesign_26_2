@@ -1,0 +1,35 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ConfigureProjectTrail",
+      "Effect": "Allow",
+      "Action": ["cloudtrail:CreateTrail", "cloudtrail:UpdateTrail", "cloudtrail:GetTrail", "cloudtrail:GetTrailStatus", "cloudtrail:GetEventSelectors", "cloudtrail:PutEventSelectors", "cloudtrail:StartLogging", "cloudtrail:AddTags", "cloudtrail:RemoveTags", "cloudtrail:ListTags"],
+      "Resource": "arn:aws:cloudtrail:ap-northeast-2:967307910041:trail/capstone-gallery-dev-audit"
+    },
+    {
+      "Sid": "CheckExistingTrails",
+      "Effect": "Allow",
+      "Action": ["cloudtrail:DescribeTrails", "cloudtrail:ListTrails"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ConfigureProjectLogGroups",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogGroup", "logs:PutRetentionPolicy", "logs:TagResource", "logs:UntagResource", "logs:ListTagsForResource", "logs:TagLogGroup", "logs:ListTagsLogGroup", "logs:DescribeLogStreams", "logs:FilterLogEvents", "logs:GetLogEvents", "logs:StartQuery"],
+      "Resource": [
+        "arn:aws:logs:ap-northeast-2:967307910041:log-group:/capstone/dev/api-access",
+        "arn:aws:logs:ap-northeast-2:967307910041:log-group:/capstone/dev/api-access:*",
+        "arn:aws:logs:ap-northeast-2:967307910041:log-group:/capstone/dev/backend",
+        "arn:aws:logs:ap-northeast-2:967307910041:log-group:/capstone/dev/backend:*"
+      ]
+    },
+    {
+      "Sid": "EnableApiGatewayLogDelivery",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogDelivery", "logs:GetLogDelivery", "logs:UpdateLogDelivery", "logs:DeleteLogDelivery", "logs:ListLogDeliveries", "logs:PutResourcePolicy", "logs:DescribeResourcePolicies", "logs:DescribeLogGroups", "logs:GetQueryResults", "logs:StopQuery"],
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "ap-northeast-2"}}
+    }
+  ]
+}

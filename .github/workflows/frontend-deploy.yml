@@ -1,0 +1,94 @@
+name: Frontend Deploy
+
+on:
+  pull_request:
+    branches: [develop]
+    paths:
+      - "frontend/**"
+      - "scripts/configure-frontend.mjs"
+      - ".github/workflows/frontend-deploy.yml"
+  push:
+    branches: [develop]
+    paths:
+      - "frontend/**"
+      - "scripts/configure-frontend.mjs"
+      - ".github/workflows/frontend-deploy.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      FRONTEND_API_URL: ${{ vars.FRONTEND_API_URL }}
+      COGNITO_USER_POOL_ID: ${{ vars.COGNITO_USER_POOL_ID }}
+      COGNITO_CLIENT_ID: ${{ vars.COGNITO_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Inject public configuration
+        run: node scripts/configure-frontend.mjs
+      - name: Install and build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: frontend-deploy-dev
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      FRONTEND_BUCKET: ${{ vars.FRONTEND_BUCKET }}
+      FRONTEND_DISTRIBUTION_ID: ${{ vars.FRONTEND_DISTRIBUTION_ID }}
+      FRONTEND_URL: ${{ vars.FRONTEND_URL }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: dist
+      - uses: aws-actions/configure-aws-credentials@v6.3.0
+        with:
+          role-to-assume: ${{ vars.FRONTEND_AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: "967307910041"
+      - name: Publish assets before HTML
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$FRONTEND_BUCKET"
+          test -n "$FRONTEND_DISTRIBUTION_ID"
+          # Keep old hashed assets so open tabs and rollback remain usable.
+          aws s3 sync dist/assets/ "s3://${FRONTEND_BUCKET}/assets/" --cache-control 'public,max-age=31536000,immutable' --only-show-errors
+          aws s3 cp dist/ "s3://${FRONTEND_BUCKET}/" --recursive --exclude 'assets/*' --cache-control 'no-store' --only-show-errors
+          INVALIDATION_ID=$(aws cloudfront create-invalidation --distribution-id "$FRONTEND_DISTRIBUTION_ID" --paths '/' '/index.html' '/login.html' '/signup.html' '/home.html' '/folder.html' --query Invalidation.Id --output text)
+          aws cloudfront wait invalidation-completed --distribution-id "$FRONTEND_DISTRIBUTION_ID" --id "$INVALIDATION_ID"
+      - name: Verify HTTPS pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          for page in index.html login.html signup.html home.html folder.html; do
+            curl --fail --silent --show-error --retry 3 --max-time 20 "${FRONTEND_URL}/${page}" -o /dev/null
+          done
+          echo "Frontend deployment succeeded: ${FRONTEND_URL}" >> "$GITHUB_STEP_SUMMARY"

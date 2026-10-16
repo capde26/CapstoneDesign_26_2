@@ -24,6 +24,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
+import java.util.Arrays;
 
 @Configuration
 public class SecurityConfig {
@@ -33,6 +34,9 @@ public class SecurityConfig {
 
         @Value("${cognito.client-id}")
         private String clientId;
+
+        @Value("${CORS_ALLOWED_ORIGINS:http://localhost:5500}")
+        private String allowedOrigins;
 
         @Bean
         public SecurityFilterChain securityFilterChain(
@@ -79,7 +83,8 @@ public class SecurityConfig {
         public CorsConfigurationSource corsConfigurationSource() {
                 CorsConfiguration configuration = new CorsConfiguration();
 
-                configuration.setAllowedOrigins(List.of("http://localhost:5500"));
+                configuration.setAllowedOrigins(Arrays.stream(allowedOrigins.split(","))
+                                .map(String::trim).filter(origin -> !origin.isEmpty()).toList());
                 configuration.setAllowedMethods(List.of(
                                 "GET",
                                 "POST",

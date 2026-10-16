@@ -68,10 +68,11 @@ public class GlobalExceptionHandler {
         @ExceptionHandler(Exception.class)
         public ResponseEntity<ErrorResponse> handleException(Exception e) {
 
+                // Exception messages/cause chains can contain signed URLs or credentials.
                 log.error(
-                                "Unhandled exception requestId={} exceptionType={}",
-                                MDC.get("requestId"),
-                                e.getClass().getSimpleName());
+                                "event=unhandled_exception type={} requestId={}",
+                                e.getClass().getName(),
+                                MDC.get("requestId"));
 
                 ErrorResponse response = new ErrorResponse(
                                 null,

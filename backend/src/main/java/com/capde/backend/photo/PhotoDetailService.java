@@ -1,5 +1,7 @@
 package com.capde.backend.photo;
 
+import com.capde.backend.common.audit.PresignedUrlAudit;
+
 import com.capde.backend.photo.domain.Photo;
 import com.capde.backend.photo.domain.PhotoStatus;
 import com.capde.backend.photo.domain.PhotoVisibility;
@@ -164,9 +166,16 @@ public class PhotoDetailService {
                                 .getObjectRequest(getObjectRequest)
                                 .build();
 
-                return s3Presigner.presignGetObject(presignRequest)
+                String url = s3Presigner.presignGetObject(presignRequest)
                                 .url()
                                 .toString();
+
+                PresignedUrlAudit.issued(
+                                PresignedUrlAudit.Purpose.DOWNLOAD,
+                                objectKey,
+                                duration);
+
+                return url;
         }
 
         private String createPresignedGetUrl(
@@ -183,10 +192,12 @@ public class PhotoDetailService {
                                 .getObjectRequest(getObjectRequest)
                                 .build();
 
-                return s3Presigner
+                String url = s3Presigner
                                 .presignGetObject(presignRequest)
                                 .url()
                                 .toString();
+                PresignedUrlAudit.issued(PresignedUrlAudit.Purpose.DETAIL, objectKey, duration);
+                return url;
         }
 
 }

@@ -2,6 +2,7 @@
 package com.capde.backend.photo;
 
 import com.capde.backend.common.logging.AccessDecisionLogger;
+import com.capde.backend.common.audit.PresignedUrlAudit;
 import com.capde.backend.folder.Folder;
 import com.capde.backend.folder.FolderRepository;
 import com.capde.backend.photo.domain.Photo;
@@ -170,10 +171,12 @@ public class PhotoListService {
                                 .getObjectRequest(getObjectRequest)
                                 .build();
 
-                return s3Presigner
+                String url = s3Presigner
                                 .presignGetObject(presignRequest)
                                 .url()
                                 .toString();
+                PresignedUrlAudit.issued(PresignedUrlAudit.Purpose.THUMBNAIL, objectKey, Duration.ofMinutes(15));
+                return url;
         }
 
         private boolean isExpiredPending(Photo photo) {

@@ -22,7 +22,7 @@ resource "aws_apigatewayv2_api" "backend" {
   protocol_type = "HTTP"
 
   cors_configuration {
-    allow_origins = var.api_allowed_origins
+    allow_origins = distinct(concat(var.api_allowed_origins, [local.frontend_origin]))
 
     allow_methods = [
       "GET",
@@ -77,6 +77,19 @@ resource "aws_apigatewayv2_stage" "default" {
 
   name        = "$default"
   auto_deploy = true
+
+  # Allowlist only: no path/query/body/headers, tokens or integration error text.
+  access_log_settings {
+    destination_arn = aws_cloudwatch_log_group.api_access.arn
+    format = jsonencode({
+      requestId      = "$context.requestId"
+      requestTime    = "$context.requestTime"
+      httpMethod     = "$context.httpMethod"
+      routeKey       = "$context.routeKey"
+      status         = "$context.status"
+      responseLength = "$context.responseLength"
+    })
+  }
 
   depends_on = [
     aws_apigatewayv2_route.health,
