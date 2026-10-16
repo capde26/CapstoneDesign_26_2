@@ -4,19 +4,53 @@
     {
       "Sid": "ConfigureFrontendDistribution",
       "Effect": "Allow",
-      "Action": ["cloudfront:CreateDistribution", "cloudfront:CreateDistributionWithTags", "cloudfront:GetDistribution", "cloudfront:GetDistributionConfig", "cloudfront:UpdateDistribution", "cloudfront:TagResource", "cloudfront:UntagResource", "cloudfront:ListTagsForResource", "cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
+      "Action": [
+        "cloudfront:GetDistribution",
+        "cloudfront:GetDistributionConfig",
+        "cloudfront:UpdateDistribution",
+        "cloudfront:TagResource",
+        "cloudfront:UntagResource",
+        "cloudfront:ListTagsForResource",
+        "cloudfront:CreateInvalidation",
+        "cloudfront:GetInvalidation"
+      ],
       "Resource": "arn:aws:cloudfront::967307910041:distribution/*"
     },
     {
       "Sid": "ConfigureOriginAccessControl",
       "Effect": "Allow",
-      "Action": ["cloudfront:CreateOriginAccessControl", "cloudfront:GetOriginAccessControl", "cloudfront:GetOriginAccessControlConfig", "cloudfront:UpdateOriginAccessControl"],
-      "Resource": "*"
+      "Action": [
+        "cloudfront:GetOriginAccessControl",
+        "cloudfront:GetOriginAccessControlConfig",
+        "cloudfront:UpdateOriginAccessControl"
+      ],
+      "Resource": "arn:aws:cloudfront::967307910041:origin-access-control/*"
     },
     {
       "Sid": "InspectExistingCloudFront",
       "Effect": "Allow",
-      "Action": ["cloudfront:ListDistributions", "cloudfront:ListOriginAccessControls"],
+      "Action": [
+        "cloudfront:ListDistributions",
+        "cloudfront:ListOriginAccessControls"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "CreateTaggedProjectDistribution",
+      "Effect": "Allow",
+      "Action": "cloudfront:CreateDistribution",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Project": "capstone-gallery",
+          "aws:RequestTag/Environment": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "CreateOriginAccessControl",
+      "Effect": "Allow",
+      "Action": "cloudfront:CreateOriginAccessControl",
       "Resource": "*"
     }
   ]
