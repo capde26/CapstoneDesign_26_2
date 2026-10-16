@@ -154,4 +154,5 @@ aws ce get-cost-and-usage --region us-east-1 --time-period Start=2026-10-01,End=
 - 기존 원격 상태 기준 Terraform plan: **6 add, 2 change, 0 destroy**. 기존 감사 버킷 정책과 API 스테이지만 수정하며 EC2 교체 없음.
 - 실제 `cloudtrail:DescribeTrails`는 AccessDenied. IAM 시뮬레이션에서도 작업자의 CloudTrail/Logs 구성 권한이 부족함을 확인.
 - **Terraform apply, 배포 후 로그 수집, 실제 S3 이벤트 대조, 실제 로그 민감정보 점검은 아직 미실행**이다. 권한 연결 후 수행한다.
-- 환경 삭제는 실행하지 않았으며 비용은 요금 기준/확인 절차를 기록했다. 실제 청구 금액은 아직 조회하지 않았다.
+- GitHub PR CI: Backend Deploy의 test와 Audit Tools Test 성공, PR이므로 실제 deploy는 건너뜀.
+- 환경 삭제는 실행하지 않았다. 2026-10-01~15일 Cost Explorer 조회를 시도했지만 `ce:GetCostAndUsage` AccessDenied로 실제 청구 금액은 확인하지 못했다. 청구 조회 권한은 로그 배포 정책에 포함하지 않았으며 비용은 요금 기준/확인 절차를 기록했다.
