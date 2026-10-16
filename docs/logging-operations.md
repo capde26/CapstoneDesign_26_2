@@ -31,8 +31,9 @@ EC2 Docker awslogs driver가 instance role로 CreateLogStream/PutLogEvents만 �
 
 ## 적용 순서와 롤백
 
-현재 작업자 `tthungjun`의 CloudTrail 및 CloudWatch Logs 구성 권한이 부족하다.
-관리자가 검토할 추가 권한은 `infra/iam/issue27-operator-policy.json`에 있다.
+작업자 추가 권한 정의는 `infra/iam/issue27-operator-policy.json`에 있다.
+2026-10-16 사용자 승인 후 관리형 정책 `CapstoneIssue27Observability`를 생성해 `tthungjun`에 연결했다.
+사용자 인라인 정책은 기존 정책을 포함한 용량 제한으로 연결할 수 없어 관리형 정책을 사용했다.
 프로젝트 Trail/두 로그 그룹으로 제한하며, API Gateway 로그 전달 API의 리소스 정책 관리 권한은 서울 리전의 `Resource: *`가 필요하다.
 이는 로그 조회 전용 정책과 다르며 계정의 로그 전달 정책을 변경할 수 있으므로 적용 작업 후 관리자와 회수 여부를 결정한다.
 이 파일은 자동 연결되지 않는다. 기존 S3/IAM/API Gateway Terraform 권한에 더하는 정책이며 삭제 권한까지 포함한 전체 운영 정책은 아니다.
@@ -69,7 +70,7 @@ Terraform 출력값을 확인한다.
 ```bash
 terraform output -json observability
 aws cloudtrail get-trail-status --name capstone-gallery-dev-audit --region ap-northeast-2
-aws cloudtrail get-event-selectors --trail-name capstone-gallery-dev-audit --region ap-northeast-2
+aws cloudtrail get-event-selectors --trail-name arn:aws:cloudtrail:ap-northeast-2:967307910041:trail/capstone-gallery-dev-audit --region ap-northeast-2
 aws logs tail /capstone/dev/backend --since 10m --region ap-northeast-2
 ```
 
@@ -152,7 +153,18 @@ aws ce get-cost-and-usage --region us-east-1 --time-period Start=2026-10-01,End=
 - `python3 -m unittest discover -s tools/audit -p 'test_*.py'`: 3 tests 성공.
 - `terraform fmt -check`, `terraform validate`, 배포/롤백 스크립트 `bash -n`, `git diff --check`: 성공.
 - 기존 원격 상태 기준 Terraform plan: **6 add, 2 change, 0 destroy**. 기존 감사 버킷 정책과 API 스테이지만 수정하며 EC2 교체 없음.
-- 실제 `cloudtrail:DescribeTrails`는 AccessDenied. IAM 시뮬레이션에서도 작업자의 CloudTrail/Logs 구성 권한이 부족함을 확인.
-- **Terraform apply, 배포 후 로그 수집, 실제 S3 이벤트 대조, 실제 로그 민감정보 점검은 아직 미실행**이다. 권한 연결 후 수행한다.
+- 최초 CloudTrail/Logs 권한 부족은 사용자 승인 후 관리형 정책 연결로 해결했다. 기존 Trail 목록은 비어 있어 중복 Trail은 없었다.
 - GitHub PR CI: Backend Deploy의 test와 Audit Tools Test 성공, PR이므로 실제 deploy는 건너뜀.
 - 환경 삭제는 실행하지 않았다. 2026-10-01~15일 Cost Explorer 조회를 시도했지만 `ce:GetCostAndUsage` AccessDenied로 실제 청구 금액은 확인하지 못했다. 청구 조회 권한은 로그 배포 정책에 포함하지 않았으며 비용은 요금 기준/확인 절차를 기록했다.
+
+2026-10-16 실제 적용 검증:
+
+- [PR #65](https://github.com/capde26/CapstoneDesign_26_2/pull/65) 병합 전 Terraform apply: **6 added, 2 changed, 0 destroyed**. 적용 후 plan: **No changes**.
+- [배포 실행](https://github.com/capde26/CapstoneDesign_26_2/actions/runs/38861208215): 테스트·ECR push·SSM 배포·health 모두 성공.
+- 배포 이미지: `sha-f642e74b8cdd0dcb0fa0404302c8364dfe00a97e-38861208215-1`.
+- 두 CloudWatch 그룹 retention 30일, 앱 그룹에 새 이미지의 스트림과 `Started BackendApplication` 확인.
+- API 접근 로그: 2026-10-16 06:24:54 UTC `GET /health` 200, 무토큰 `ANY /{proxy+}` 401 확인. 허용한 6개 필드만 기록됨.
+- CloudTrail IsLogging=true, ManagementEvents 및 사진 버킷 객체 한정 셀렉터 확인. 감사 S3에 관리 이벤트 파일 전달, LatestDeliveryError 없음 확인.
+- 수집한 앱 기동 로그 18건에서 Authorization/Bearer/서명 URL/보안 토큰/secret key 패턴 0건. 이는 해당 표본 검사 결과이며 모든 향후 로그의 부재를 보장하지 않는다.
+- `terraform plan -destroy`를 실행해 정리 계획 생성 성공. `-out` 없이 검토만 했으며 실제 삭제는 하지 않았다. 감사 버킷 보존/버전 삭제 승인 등 위 절차가 선행되어야 한다.
+- **남은 검증:** 로그인 사용자의 테스트 JPG 업로드·상세·다운로드에 따른 앱 URL 발급 로그와 S3 데이터 이벤트를 동일 객체 해시로 대조하고, 해당 로그 표본의 민감정보를 점검한다. 아직 이슈를 완료 처리하지 않는다.
