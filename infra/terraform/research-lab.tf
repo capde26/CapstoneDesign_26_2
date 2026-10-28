@@ -39,17 +39,6 @@ data "aws_iam_policy_document" "research_ddb_stream_archiver_assume_role" {
       identifiers = ["lambda.amazonaws.com"]
     }
 
-    condition {
-      test     = "StringEquals"
-      variable = "aws:SourceAccount"
-      values   = [data.aws_caller_identity.current.account_id]
-    }
-
-    condition {
-      test     = "ArnLike"
-      variable = "aws:SourceArn"
-      values   = ["arn:aws:lambda:${var.aws_region}:${data.aws_caller_identity.current.account_id}:function:${local.research_archiver_name}"]
-    }
   }
 }
 
