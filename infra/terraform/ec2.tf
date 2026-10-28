@@ -59,7 +59,7 @@ resource "aws_launch_template" "backend" {
 resource "aws_instance" "backend" {
   launch_template {
     id      = aws_launch_template.backend.id
-    version = "2"
+    version = tostring(aws_launch_template.backend.latest_version)
   }
 
   tags = {
