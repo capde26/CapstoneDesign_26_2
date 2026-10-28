@@ -3,6 +3,11 @@
 공동 사진첩 프로젝트의 AWS 인프라를 Terraform으로 관리한다.
 Terraform 상태는 전용 S3 버킷에 저장하고, S3 잠금 파일로 동시 변경을 방지한다.
 
+이슈 #30 연구 시나리오용 격리 환경, DynamoDB 감사·복구 준비는
+[`docs/research-lab-operations.md`](../../docs/research-lab-operations.md)를 따른다.
+개발 환경과 다른 `gallery/research/terraform.tfstate` 키를 사용하고,
+실제 AWS 적용 전 연구 환경 계획을 검토한다.
+
 ## 1. 필요한 도구 및 버전
 
 | 도구 | 버전 기준 |

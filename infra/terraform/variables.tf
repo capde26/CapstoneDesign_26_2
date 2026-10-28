@@ -10,6 +10,34 @@ variable "environment" {
   default     = "dev"
 }
 
+variable "reuse_github_oidc_provider" {
+  description = "계정에 이미 등록된 GitHub Actions OIDC Provider를 재사용할지 여부"
+  type        = bool
+  default     = false
+}
+
+variable "enable_research_data_protection" {
+  description = "research 환경에만 DynamoDB PITR, Streams, 데이터 이벤트 감사를 활성화"
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.enable_research_data_protection || var.environment == "research"
+    error_message = "연구 데이터 보호 설정은 environment=research에서만 활성화할 수 있습니다."
+  }
+}
+
+variable "enable_sse_c_experiment" {
+  description = "research 사진 버킷에서 통제된 SSE-C 실험을 허용"
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.enable_sse_c_experiment || (var.environment == "research" && var.enable_research_data_protection)
+    error_message = "SSE-C 실험은 연구 데이터 보호가 활성화된 research 환경에서만 허용됩니다."
+  }
+}
+
 variable "aws_region" {
   description = "AWS 리전"
   type        = string
