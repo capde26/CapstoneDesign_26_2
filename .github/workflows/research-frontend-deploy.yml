@@ -1,0 +1,113 @@
+name: Research Frontend Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_research:
+        description: Deploy to the isolated research environment
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/develop' && inputs.confirm_research
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      AWS_REGION: ap-northeast-2
+      FRONTEND_API_URL: https://j8w6kk7rg3.execute-api.ap-northeast-2.amazonaws.com
+      COGNITO_USER_POOL_ID: ap-northeast-2_NnRLFcPi7
+      COGNITO_CLIENT_ID: ednn7nbqna6uu8td3bu6umu8q
+    steps:
+      - name: Checkout develop
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Inject research public configuration
+        run: node scripts/configure-frontend.mjs
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Upload frontend artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: research-frontend-dist
+          path: frontend/dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    if: github.ref == 'refs/heads/develop' && inputs.confirm_research
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: frontend-deploy-research
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ap-northeast-2
+      AWS_ROLE_ARN: arn:aws:iam::967307910041:role/capstone-gallery-research-github-frontend-deploy
+      FRONTEND_BUCKET: capstone-gallery-research-frontend-967307910041
+      FRONTEND_DISTRIBUTION_ID: EOAA356V4F5XC
+      FRONTEND_URL: https://d333ffoomi8cx.cloudfront.net
+    steps:
+      - name: Download frontend artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: research-frontend-dist
+          path: dist
+
+      - name: Configure AWS credentials through OIDC
+        uses: aws-actions/configure-aws-credentials@v6.3.0
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          allowed-account-ids: "967307910041"
+
+      - name: Publish assets and invalidate CloudFront
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws s3 sync dist/assets/ "s3://${FRONTEND_BUCKET}/assets/" \
+            --cache-control 'public,max-age=31536000,immutable' \
+            --only-show-errors
+          aws s3 cp dist/ "s3://${FRONTEND_BUCKET}/" \
+            --recursive \
+            --exclude 'assets/*' \
+            --cache-control 'no-store' \
+            --only-show-errors
+          INVALIDATION_ID=$(aws cloudfront create-invalidation \
+            --distribution-id "$FRONTEND_DISTRIBUTION_ID" \
+            --paths '/' '/index.html' '/login.html' '/signup.html' '/home.html' '/folder.html' \
+            --query Invalidation.Id \
+            --output text)
+          aws cloudfront wait invalidation-completed \
+            --distribution-id "$FRONTEND_DISTRIBUTION_ID" \
+            --id "$INVALIDATION_ID"
+
+      - name: Verify research pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          for page in index.html login.html signup.html home.html folder.html; do
+            curl --fail --silent --show-error --retry 3 --max-time 20 \
+              "${FRONTEND_URL}/${page}" -o /dev/null
+          done
+          echo "Research frontend deployment succeeded: ${FRONTEND_URL}" >> "$GITHUB_STEP_SUMMARY"
