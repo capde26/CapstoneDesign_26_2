@@ -97,6 +97,10 @@ S3 버전 관리로 사진 객체의 이전 버전을 보존하고, 백엔드 �
 
 워크플로의 리소스 값은 Terraform 연구 환경 출력값이다. 컨테이너 환경 파일에는 리전, 버킷·테이블 이름, Cognito 발급자·클라이언트 ID, CORS Origin만 기록하며 AWS 키는 저장하지 않는다. AWS API 접근은 EC2 인스턴스 프로필을 사용한다. 첫 배포 실패 시 컨테이너 헬스 체크 결과를 보고 기존 컨테이너가 있으면 되돌린다.
 
+## Research 프론트 수동 배포
+
+`.github/workflows/research-frontend-deploy.yml`은 `develop` 브랜치에서 수동 실행한다. 연구 API URL과 연구 Cognito User Pool/Client ID를 빌드 시 주입하고, Terraform이 만든 연구용 GitHub OIDC 프론트 배포 역할로 연구 S3 버킷에 업로드한 뒤 CloudFront 캐시를 무효화한다. 사용자 IAM 권한이나 개발 프론트의 GitHub 변수는 변경하지 않는다.
+
 ## 실험 종료
 
 실험 종료 후 SSE-C 토글을 끄고 계획에서 연구 사진 버킷의 차단이 복구되는지 확인한다. 원본·변경 전후 메타데이터·해시·CloudTrail 이벤트·Streams 아카이브·복구 결과를 연구 자료로 보존한다. 연구 리소스 정리 계획은 사진 버전, 감사 버킷 버전, SQS 실패 큐, PITR 복구 테이블과 로그 보존 필요를 먼저 검토한다. Terraform 상태 버킷과 개발 환경 리소스는 삭제 대상에 포함하지 않는다.
@@ -110,5 +114,6 @@ S3 버전 관리로 사진 객체의 이전 버전을 보존하고, 백엔드 �
 - [x] Streams 레코드의 S3 아카이브와 전달 실패 큐 구성
 - [x] Terraform 연구 환경 계획 검토 및 승인
 - [x] research 환경 실제 적용 및 AWS 설정 확인
-- [ ] research 백엔드 이미지 배포 및 API 헬스 확인
+- [x] research 백엔드 이미지 배포 및 API 헬스 확인
+- [ ] research 프론트 배포 및 브라우저 로그인·API 연동 확인
 - [ ] 테스트 사용자·데이터 생성, 감사 적재 및 복구 리허설
