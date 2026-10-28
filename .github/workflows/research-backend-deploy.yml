@@ -1,0 +1,218 @@
+name: Research Backend Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_research:
+        description: Deploy to the isolated research environment
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/develop' && inputs.confirm_research
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ap-northeast-2
+      AWS_ROLE_ARN: arn:aws:iam::967307910041:role/capstone-gallery-research-github-deploy
+      ECR_REPOSITORY: capstone-gallery-research-backend
+      EC2_INSTANCE_ID: i-0d13b9ada1a725228
+      API_URL: https://j8w6kk7rg3.execute-api.ap-northeast-2.amazonaws.com
+      FRONTEND_URL: https://d333ffoomi8cx.cloudfront.net
+      COGNITO_ISSUER_URI: https://cognito-idp.ap-northeast-2.amazonaws.com/ap-northeast-2_NnRLFcPi7
+      COGNITO_CLIENT_ID: ednn7nbqna6uu8td3bu6umu8q
+      S3_BUCKET_NAME: capstone-gallery-research-photos-967307910041-ap-northeast-2
+      DYNAMODB_FOLDERS_TABLE_NAME: capstone-gallery-research-folders
+      DYNAMODB_PHOTOS_TABLE_NAME: capstone-gallery-research-photos
+
+    steps:
+      - name: Checkout develop
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials through OIDC
+        uses: aws-actions/configure-aws-credentials@v6.3.0
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          allowed-account-ids: "967307910041"
+
+      - name: Set image tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          REGISTRY="967307910041.dkr.ecr.${AWS_REGION}.amazonaws.com"
+          IMAGE_TAG="research-${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          echo "REGISTRY=$REGISTRY" >> "$GITHUB_ENV"
+          echo "IMAGE_TAG=$IMAGE_TAG" >> "$GITHUB_ENV"
+          echo "IMAGE=${REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}" >> "$GITHUB_ENV"
+
+      - name: Login to research ECR
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws ecr get-login-password --region "$AWS_REGION" |
+            docker login --username AWS --password-stdin "$REGISTRY"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push research image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker buildx build \
+            --platform linux/amd64 \
+            --tag "$IMAGE" \
+            --push \
+            ./backend
+
+      - name: Deploy through Systems Manager
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64
+          import json
+          import os
+          import pathlib
+          import shlex
+
+          env_names = [
+              "AWS_REGION",
+              "S3_BUCKET_NAME",
+              "DYNAMODB_FOLDERS_TABLE_NAME",
+              "DYNAMODB_PHOTOS_TABLE_NAME",
+              "COGNITO_ISSUER_URI",
+              "COGNITO_CLIENT_ID",
+          ]
+          env_content = "".join(f"{name}={os.environ[name]}\n" for name in env_names)
+          env_content += (
+              "CORS_ALLOWED_ORIGINS=http://localhost:5500,"
+              "http://127.0.0.1:5500," + os.environ["FRONTEND_URL"] + "\n"
+          )
+          env_b64 = base64.b64encode(env_content.encode()).decode()
+          image = shlex.quote(os.environ["IMAGE"])
+          run_id = shlex.quote(os.environ["GITHUB_RUN_ID"])
+
+          remote_script = f"""#!/bin/bash
+          set -Eeuo pipefail
+          systemctl enable --now docker
+          install -d -m 0750 /opt/capstone-gallery
+          printf '%s' '{env_b64}' | base64 --decode > /opt/capstone-gallery/backend.env.tmp
+          chmod 0600 /opt/capstone-gallery/backend.env.tmp
+          mv /opt/capstone-gallery/backend.env.tmp /opt/capstone-gallery/backend.env
+          aws ecr get-login-password --region ap-northeast-2 | docker login --username AWS --password-stdin 967307910041.dkr.ecr.ap-northeast-2.amazonaws.com
+          docker pull {image}
+          backup="capstone-backend-rollback-$(date -u +%Y%m%d%H%M%S)-$$"
+          had_backup=0
+          rollback_needed=0
+          rollback() {{
+            result=$?
+            trap - ERR
+            if [ "$rollback_needed" = "1" ]; then
+              docker rm -f capstone-backend >/dev/null 2>&1 || true
+              if docker inspect "$backup" >/dev/null 2>&1; then
+                docker rename "$backup" capstone-backend
+                docker start capstone-backend
+                echo 'Restored previous research backend container' >&2
+              fi
+            fi
+            exit "$result"
+          }}
+          trap rollback ERR
+          if docker inspect capstone-backend >/dev/null 2>&1; then
+            docker stop capstone-backend
+            docker rename capstone-backend "$backup"
+            had_backup=1
+            rollback_needed=1
+          fi
+          docker run -d \\
+            --name capstone-backend \\
+            --restart unless-stopped \\
+            --log-driver awslogs \\
+            --log-opt awslogs-region=ap-northeast-2 \\
+            --log-opt awslogs-group=/capstone/research/backend \\
+            --log-opt awslogs-create-group=false \\
+            --log-opt awslogs-stream=backend-{run_id} \\
+            --log-opt mode=non-blocking \\
+            --log-opt max-buffer-size=4m \\
+            --env-file /opt/capstone-gallery/backend.env \\
+            -p 8080:8080 \\
+            {image}
+          healthy=0
+          for attempt in $(seq 1 60); do
+            if curl -fsS --max-time 3 http://127.0.0.1:8080/health | grep -q '"status":"UP"'; then
+              healthy=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$healthy" = "1" ]; then
+            rollback_needed=0
+            trap - ERR
+            if [ "$had_backup" = "1" ]; then docker rm -f "$backup"; fi
+            echo 'Research backend deployment healthy: {image}'
+            exit 0
+          fi
+          docker logs --tail 100 capstone-backend || true
+          exit 1
+          """
+
+          parameters = {
+              "commands": ["bash -c " + shlex.quote(remote_script)],
+              "executionTimeout": ["900"],
+          }
+          pathlib.Path("ssm-parameters.json").write_text(
+              json.dumps(parameters), encoding="utf-8"
+          )
+          PY
+
+          COMMAND_ID=$(aws ssm send-command \
+            --region "$AWS_REGION" \
+            --instance-ids "$EC2_INSTANCE_ID" \
+            --document-name "AWS-RunShellScript" \
+            --parameters file://ssm-parameters.json \
+            --timeout-seconds 120 \
+            --comment "Manual research backend deployment" \
+            --query 'Command.CommandId' \
+            --output text)
+          echo "COMMAND_ID=$COMMAND_ID" >> "$GITHUB_ENV"
+          echo "SSM command: $COMMAND_ID"
+
+      - name: Wait for deployment and verify API
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 120); do
+            if aws ssm get-command-invocation \
+              --region "$AWS_REGION" \
+              --command-id "$COMMAND_ID" \
+              --instance-id "$EC2_INSTANCE_ID" \
+              --output json > invocation.json 2> invocation-error.txt; then
+              STATUS=$(jq -r '.Status' invocation.json)
+              echo "Deployment status: $STATUS"
+              case "$STATUS" in
+                Success)
+                  jq -r '.StandardOutputContent' invocation.json
+                  curl --fail --silent --show-error --retry 5 --retry-delay 5 \
+                    --max-time 20 "${API_URL}/health"
+                  exit 0
+                  ;;
+                Failed|TimedOut|Cancelled)
+                  jq -r '.StandardOutputContent, .StandardErrorContent' invocation.json
+                  exit 1
+                  ;;
+              esac
+            fi
+            sleep 5
+          done
+          echo "Timed out waiting for SSM command $COMMAND_ID" >&2
+          exit 1
