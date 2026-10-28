@@ -10,7 +10,11 @@ locals {
 resource "aws_s3_bucket" "storage" {
   for_each = local.storage_buckets
 
-  bucket = "${var.project_name}-${var.environment}-${each.value}-${data.aws_caller_identity.current.account_id}-${var.aws_region}"
+  bucket = (
+    var.environment == "research" && each.key == "audit_logs"
+    ? "${var.project_name}-${var.environment}-audit-${data.aws_caller_identity.current.account_id}-${var.aws_region}"
+    : "${var.project_name}-${var.environment}-${each.value}-${data.aws_caller_identity.current.account_id}-${var.aws_region}"
+  )
 
   force_destroy = false
 
@@ -49,6 +53,12 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "storage" {
     apply_server_side_encryption_by_default {
       sse_algorithm = "AES256"
     }
+
+    blocked_encryption_types = (
+      var.environment == "research" && each.key == "photos"
+      ? (var.enable_sse_c_experiment ? ["NONE"] : ["SSE-C"])
+      : null
+    )
   }
 }
 

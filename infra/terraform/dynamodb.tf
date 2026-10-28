@@ -10,6 +10,16 @@ resource "aws_dynamodb_table" "folders" {
 
   deletion_protection_enabled = true
 
+  dynamic "point_in_time_recovery" {
+    for_each = var.enable_research_data_protection ? [true] : []
+    content {
+      enabled = true
+    }
+  }
+
+  stream_enabled   = var.enable_research_data_protection ? true : null
+  stream_view_type = var.enable_research_data_protection ? "NEW_AND_OLD_IMAGES" : null
+
   tags = {
     Name = "${var.project_name}-${var.environment}-folders"
   }
@@ -51,6 +61,16 @@ resource "aws_dynamodb_table" "photos" {
   }
 
   deletion_protection_enabled = true
+
+  dynamic "point_in_time_recovery" {
+    for_each = var.enable_research_data_protection ? [true] : []
+    content {
+      enabled = true
+    }
+  }
+
+  stream_enabled   = var.enable_research_data_protection ? true : null
+  stream_view_type = var.enable_research_data_protection ? "NEW_AND_OLD_IMAGES" : null
 
   tags = {
     Name = "${var.project_name}-${var.environment}-photos"

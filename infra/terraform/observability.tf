@@ -77,6 +77,48 @@ resource "aws_cloudtrail" "audit" {
       starts_with = ["${aws_s3_bucket.storage["photos"].arn}/"]
     }
   }
+
+  dynamic "advanced_event_selector" {
+    for_each = var.enable_research_data_protection ? [true] : []
+
+    content {
+      name = "ResearchDynamoDBDataEvents"
+
+      field_selector {
+        field  = "eventCategory"
+        equals = ["Data"]
+      }
+
+      field_selector {
+        field  = "resources.type"
+        equals = ["AWS::DynamoDB::Table"]
+      }
+
+      field_selector {
+        field = "resources.ARN"
+        equals = [
+          aws_dynamodb_table.folders.arn,
+          aws_dynamodb_table.photos.arn,
+        ]
+      }
+
+      field_selector {
+        field = "eventName"
+        equals = [
+          "BatchGetItem",
+          "BatchWriteItem",
+          "DeleteItem",
+          "GetItem",
+          "PutItem",
+          "Query",
+          "Scan",
+          "TransactGetItems",
+          "TransactWriteItems",
+          "UpdateItem",
+        ]
+      }
+    }
+  }
   depends_on = [aws_s3_bucket_policy.storage]
 }
 
@@ -92,12 +134,15 @@ resource "aws_iam_policy" "audit_read" {
         Effect    = "Allow"
         Action    = ["s3:ListBucket"]
         Resource  = aws_s3_bucket.storage["audit_logs"].arn
-        Condition = { StringLike = { "s3:prefix" = ["cloudtrail/*"] } }
+        Condition = { StringLike = { "s3:prefix" = ["cloudtrail/*", "dynamodb-streams/*"] } }
       },
       {
-        Effect   = "Allow"
-        Action   = ["s3:GetObject", "s3:GetObjectVersion"]
-        Resource = "${aws_s3_bucket.storage["audit_logs"].arn}/cloudtrail/*"
+        Effect = "Allow"
+        Action = ["s3:GetObject", "s3:GetObjectVersion"]
+        Resource = [
+          "${aws_s3_bucket.storage["audit_logs"].arn}/cloudtrail/*",
+          "${aws_s3_bucket.storage["audit_logs"].arn}/dynamodb-streams/*",
+        ]
       },
       {
         Effect = "Allow"
@@ -118,10 +163,13 @@ resource "aws_iam_policy" "audit_read" {
 
 output "observability" {
   value = {
-    api_log_group     = aws_cloudwatch_log_group.api_access.name
-    app_log_group     = aws_cloudwatch_log_group.backend.name
-    trail_name        = aws_cloudtrail.audit.name
-    audit_bucket      = aws_s3_bucket.storage["audit_logs"].id
-    audit_read_policy = aws_iam_policy.audit_read.arn
+    api_log_group                   = aws_cloudwatch_log_group.api_access.name
+    app_log_group                   = aws_cloudwatch_log_group.backend.name
+    trail_name                      = aws_cloudtrail.audit.name
+    audit_bucket                    = aws_s3_bucket.storage["audit_logs"].id
+    audit_read_policy               = aws_iam_policy.audit_read.arn
+    dynamodb_streams_archive_prefix = var.enable_research_data_protection ? "s3://${aws_s3_bucket.storage["audit_logs"].id}/dynamodb-streams/" : null
+    dynamodb_stream_archiver        = var.enable_research_data_protection ? aws_lambda_function.research_ddb_stream_archiver[0].function_name : null
+    dynamodb_stream_failure_queue   = var.enable_research_data_protection ? aws_sqs_queue.research_ddb_stream_archiver_dlq[0].url : null
   }
 }
