@@ -1,0 +1,128 @@
+[
+  {
+    "source": "a",
+    "target": "a",
+    "action": "s3:GetObject",
+    "decision": "allowed",
+    "passed": true
+  },
+  {
+    "source": "a",
+    "target": "b",
+    "action": "s3:GetObject",
+    "decision": "implicitDeny",
+    "passed": true
+  },
+  {
+    "source": "a",
+    "target": "c",
+    "action": "s3:GetObject",
+    "decision": "implicitDeny",
+    "passed": true
+  },
+  {
+    "source": "a",
+    "target": "a",
+    "action": "dynamodb:UpdateItem",
+    "decision": "allowed",
+    "passed": true
+  },
+  {
+    "source": "a",
+    "target": "b",
+    "action": "dynamodb:UpdateItem",
+    "decision": "implicitDeny",
+    "passed": true
+  },
+  {
+    "source": "a",
+    "target": "c",
+    "action": "dynamodb:UpdateItem",
+    "decision": "implicitDeny",
+    "passed": true
+  },
+  {
+    "source": "b",
+    "target": "a",
+    "action": "s3:GetObject",
+    "decision": "implicitDeny",
+    "passed": true
+  },
+  {
+    "source": "b",
+    "target": "b",
+    "action": "s3:GetObject",
+    "decision": "allowed",
+    "passed": true
+  },
+  {
+    "source": "b",
+    "target": "c",
+    "action": "s3:GetObject",
+    "decision": "implicitDeny",
+    "passed": true
+  },
+  {
+    "source": "b",
+    "target": "a",
+    "action": "dynamodb:UpdateItem",
+    "decision": "implicitDeny",
+    "passed": true
+  },
+  {
+    "source": "b",
+    "target": "b",
+    "action": "dynamodb:UpdateItem",
+    "decision": "allowed",
+    "passed": true
+  },
+  {
+    "source": "b",
+    "target": "c",
+    "action": "dynamodb:UpdateItem",
+    "decision": "implicitDeny",
+    "passed": true
+  },
+  {
+    "source": "c",
+    "target": "a",
+    "action": "s3:GetObject",
+    "decision": "implicitDeny",
+    "passed": true
+  },
+  {
+    "source": "c",
+    "target": "b",
+    "action": "s3:GetObject",
+    "decision": "implicitDeny",
+    "passed": true
+  },
+  {
+    "source": "c",
+    "target": "c",
+    "action": "s3:GetObject",
+    "decision": "allowed",
+    "passed": true
+  },
+  {
+    "source": "c",
+    "target": "a",
+    "action": "dynamodb:UpdateItem",
+    "decision": "implicitDeny",
+    "passed": true
+  },
+  {
+    "source": "c",
+    "target": "b",
+    "action": "dynamodb:UpdateItem",
+    "decision": "implicitDeny",
+    "passed": true
+  },
+  {
+    "source": "c",
+    "target": "c",
+    "action": "dynamodb:UpdateItem",
+    "decision": "allowed",
+    "passed": true
+  }
+]

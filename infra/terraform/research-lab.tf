@@ -1,9 +1,9 @@
 locals {
   research_archiver_name = "${local.network_name}-ddb-stream-archive"
-  research_stream_arns = var.enable_research_data_protection ? {
+  research_stream_arns = var.enable_research_data_protection ? merge({
     folders = aws_dynamodb_table.folders.stream_arn
     photos  = aws_dynamodb_table.photos.stream_arn
-  } : {}
+  }, local.scenario_stream_arns) : {}
 }
 
 data "archive_file" "research_ddb_stream_archiver" {
@@ -65,10 +65,10 @@ resource "aws_iam_role_policy" "research_ddb_stream_archiver" {
           "dynamodb:GetRecords",
           "dynamodb:GetShardIterator",
         ]
-        Resource = [
+        Resource = concat([
           "${aws_dynamodb_table.folders.arn}/stream/*",
           "${aws_dynamodb_table.photos.arn}/stream/*",
-        ]
+        ], [for arn in local.scenario_table_arns : "${arn}/stream/*"])
       },
       {
         Sid      = "ListStreamsForEventSourceMapping"

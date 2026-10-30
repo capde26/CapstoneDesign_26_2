@@ -74,7 +74,7 @@ resource "aws_cloudtrail" "audit" {
     }
     field_selector {
       field       = "resources.ARN"
-      starts_with = ["${aws_s3_bucket.storage["photos"].arn}/"]
+      starts_with = concat(["${aws_s3_bucket.storage["photos"].arn}/"], [for scenario in module.research_scenarios : "${scenario.photo_bucket_arn}/"])
     }
   }
 
@@ -96,10 +96,10 @@ resource "aws_cloudtrail" "audit" {
 
       field_selector {
         field = "resources.ARN"
-        equals = [
+        equals = concat([
           aws_dynamodb_table.folders.arn,
           aws_dynamodb_table.photos.arn,
-        ]
+        ], local.scenario_table_arns)
       }
 
       field_selector {

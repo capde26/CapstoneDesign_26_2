@@ -9,3 +9,10 @@ provider "aws" {
     }
   }
 }
+
+# Stage creation must not depend on the caller's virtual TagResource permission.
+# The HTTP API itself retains the project/environment tags.
+provider "aws" {
+  alias  = "stage"
+  region = var.aws_region
+}

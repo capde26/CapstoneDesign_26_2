@@ -1,0 +1,4 @@
+# Three scenario workloads share the research network. Keep enabled once applied.
+enable_research_scenarios = true
+scenario_backend_image = "967307910041.dkr.ecr.ap-northeast-2.amazonaws.com/capstone-gallery-research-backend:research-31644a5793bf81ff3968478136502158c03209db-40694156736-1"
+scenario_b_allow_sse_c = false

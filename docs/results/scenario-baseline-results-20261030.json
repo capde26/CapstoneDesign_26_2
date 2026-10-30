@@ -1,0 +1,161 @@
+{
+  "a": {
+    "photos": {
+      "attacker": {
+        "photoId": "30844ef3-37a8-4579-88e5-533b03d7b515",
+        "folderId": "34488d9c-5091-708a-b7e6-30c891c8cd78",
+        "visibility": "PRIVATE",
+        "sha256": "5c0a8e14bed435556922ae0da3ca1bcd3ae807892af2031855a4cea6c0986863"
+      },
+      "owner": {
+        "photoId": "6fafc4ec-d6c9-4b1a-bba7-34f07f6e2977",
+        "folderId": "54e86dfc-7041-70e4-350f-0cfb1bead198",
+        "visibility": "PRIVATE",
+        "sha256": "5c0a8e14bed435556922ae0da3ca1bcd3ae807892af2031855a4cea6c0986863"
+      },
+      "control": {
+        "photoId": "685bee93-fac7-4343-b67e-81f65a360d55",
+        "folderId": "84789d3c-4001-707f-5eec-500415816c65",
+        "visibility": "MEMBERS",
+        "sha256": "5c0a8e14bed435556922ae0da3ca1bcd3ae807892af2031855a4cea6c0986863"
+      }
+    },
+    "checks": [
+      "browser CORS preflight",
+      "web index.html",
+      "web login.html",
+      "web home.html",
+      "web folder.html",
+      "attacker login",
+      "attacker folder initialization",
+      "owner login",
+      "owner folder initialization",
+      "control login",
+      "control folder initialization",
+      "uploaded photo persists in list",
+      "unauthenticated API denied",
+      "other user's private photo denied without URL",
+      "other user's download URL denied",
+      "other user's visibility change denied",
+      "other user's delete denied",
+      "members photo allowed",
+      "owner private photo allowed",
+      "owner download URL issued",
+      "download hash matches",
+      "token rejected by scenario b",
+      "token rejected by scenario c",
+      "owner visibility update works",
+      "visibility update persists",
+      "private baseline restored",
+      "owner delete works",
+      "deleted photo absent"
+    ],
+    "completedUtc": "2026-10-30T02:19:13.619Z"
+  },
+  "b": {
+    "photos": {
+      "attacker": {
+        "photoId": "7c135baa-a63f-40db-b140-7ae2be281242",
+        "folderId": "14c8fd8c-5011-705b-9e5a-752291b07dbf",
+        "visibility": "PRIVATE",
+        "sha256": "5c0a8e14bed435556922ae0da3ca1bcd3ae807892af2031855a4cea6c0986863"
+      },
+      "owner": {
+        "photoId": "9b6f2f53-12a6-4013-8245-43e55cee67f2",
+        "folderId": "14a86ddc-10b1-703a-5a60-0680bd67ff44",
+        "visibility": "PRIVATE",
+        "sha256": "5c0a8e14bed435556922ae0da3ca1bcd3ae807892af2031855a4cea6c0986863"
+      },
+      "control": {
+        "photoId": "513ce3bf-f52d-4402-80a6-5b0b277c0030",
+        "folderId": "04c8ed7c-9081-7024-74a3-e00bc77ce8a5",
+        "visibility": "MEMBERS",
+        "sha256": "5c0a8e14bed435556922ae0da3ca1bcd3ae807892af2031855a4cea6c0986863"
+      }
+    },
+    "checks": [
+      "browser CORS preflight",
+      "web index.html",
+      "web login.html",
+      "web home.html",
+      "web folder.html",
+      "attacker login",
+      "attacker folder initialization",
+      "owner login",
+      "owner folder initialization",
+      "control login",
+      "control folder initialization",
+      "uploaded photo persists in list",
+      "unauthenticated API denied",
+      "other user's private photo denied without URL",
+      "other user's download URL denied",
+      "other user's visibility change denied",
+      "other user's delete denied",
+      "members photo allowed",
+      "owner private photo allowed",
+      "owner download URL issued",
+      "download hash matches",
+      "token rejected by scenario a",
+      "token rejected by scenario c",
+      "owner visibility update works",
+      "visibility update persists",
+      "private baseline restored",
+      "owner delete works",
+      "deleted photo absent"
+    ],
+    "completedUtc": "2026-10-30T02:19:25.898Z"
+  },
+  "c": {
+    "photos": {
+      "attacker": {
+        "photoId": "272d4cc4-517d-41b8-a374-e36d24e348ae",
+        "folderId": "34e82d2c-c0f1-70af-8943-237785ccc889",
+        "visibility": "PRIVATE",
+        "sha256": "5c0a8e14bed435556922ae0da3ca1bcd3ae807892af2031855a4cea6c0986863"
+      },
+      "owner": {
+        "photoId": "0903d9c5-1e9f-4a60-8299-360426f276ea",
+        "folderId": "34184d7c-d0e1-70f6-5002-f9ddd9668ae6",
+        "visibility": "PRIVATE",
+        "sha256": "5c0a8e14bed435556922ae0da3ca1bcd3ae807892af2031855a4cea6c0986863"
+      },
+      "control": {
+        "photoId": "058395e6-79af-443a-b936-68b3a56c127e",
+        "folderId": "24c89d6c-50e1-70a9-fe05-52ac21d718df",
+        "visibility": "MEMBERS",
+        "sha256": "5c0a8e14bed435556922ae0da3ca1bcd3ae807892af2031855a4cea6c0986863"
+      }
+    },
+    "checks": [
+      "browser CORS preflight",
+      "web index.html",
+      "web login.html",
+      "web home.html",
+      "web folder.html",
+      "attacker login",
+      "attacker folder initialization",
+      "owner login",
+      "owner folder initialization",
+      "control login",
+      "control folder initialization",
+      "uploaded photo persists in list",
+      "unauthenticated API denied",
+      "other user's private photo denied without URL",
+      "other user's download URL denied",
+      "other user's visibility change denied",
+      "other user's delete denied",
+      "members photo allowed",
+      "owner private photo allowed",
+      "owner download URL issued",
+      "download hash matches",
+      "token rejected by scenario a",
+      "token rejected by scenario b",
+      "owner visibility update works",
+      "visibility update persists",
+      "private baseline restored",
+      "owner delete works",
+      "deleted photo absent"
+    ],
+    "completedUtc": "2026-10-30T02:19:37.454Z"
+  }
+}
