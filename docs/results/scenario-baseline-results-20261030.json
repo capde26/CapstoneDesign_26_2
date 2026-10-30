@@ -50,7 +50,9 @@
       "owner delete works",
       "deleted photo absent"
     ],
-    "completedUtc": "2026-10-30T02:19:13.619Z"
+    "completedUtc": "2026-10-30T02:19:13.619Z",
+    "generatedDataRemoved": true,
+    "cleanupVerifiedUtc": "2026-10-30T02:34:43.521707+00:00"
   },
   "b": {
     "photos": {
@@ -103,7 +105,9 @@
       "owner delete works",
       "deleted photo absent"
     ],
-    "completedUtc": "2026-10-30T02:19:25.898Z"
+    "completedUtc": "2026-10-30T02:19:25.898Z",
+    "generatedDataRemoved": true,
+    "cleanupVerifiedUtc": "2026-10-30T02:34:43.521707+00:00"
   },
   "c": {
     "photos": {
@@ -156,6 +160,8 @@
       "owner delete works",
       "deleted photo absent"
     ],
-    "completedUtc": "2026-10-30T02:19:37.454Z"
+    "completedUtc": "2026-10-30T02:19:37.454Z",
+    "generatedDataRemoved": true,
+    "cleanupVerifiedUtc": "2026-10-30T02:34:43.521707+00:00"
   }
 }

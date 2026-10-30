@@ -45,19 +45,13 @@ cd ..
 AWS_PROFILE=capstone-iam node scripts/publish-scenario-frontends.mjs
 ```
 
-환경별로 `attacker`, `owner`, `control` 역할의 합성 테스트 계정을 생성해 제공한다. 실제 개인 이메일을 사용하거나 안내 메일을 발송하지 않는다. 비밀번호·토큰·전체 Presigned URL은 저장소와 일반 로그에 넣지 않는다. 계정 비밀번호 파일은 로컬 전용 경로에 권한 0600으로 보관한다.
+각 담당자가 자기 사이트에서 실험 계정을 직접 회원가입하고 이메일 인증 후 로그인한다. 객체 인가 실험에는 공격자·소유자·대조 역할을 구분할 수 있는 계정을 준비한다. 서버 담당자가 계정이나 사진을 미리 생성하지 않는다.
 
-테스트 계정 준비와 정상 경로 점검 도구는 다음과 같다. 마지막 점검은 합성 사진만 생성·수정·삭제하고, 환경별 비공개 사진 2장과 이용자 공개 사진 1장을 기준 데이터로 남긴다. 결과에는 사진 ID·해시·판정만 기록하며 토큰과 URL은 메모리에서만 사용한다.
-
-```bash
-terraform -chdir=infra/terraform output -json research_scenarios > /SAFE_LOCAL_PATH/scenario-targets.json
-AWS_PROFILE=capstone-iam python3 scripts/prepare-scenario-users.py /SAFE_LOCAL_PATH/scenario-targets.json /SAFE_LOCAL_PATH/scenario-test-accounts.json
-node frontend/scripts/scenario-smoke.mjs /SAFE_LOCAL_PATH/scenario-targets.json /SAFE_LOCAL_PATH/scenario-test-accounts.json /SAFE_LOCAL_PATH/recovery-test.jpg /SAFE_LOCAL_PATH/scenario-baseline-results.json
-```
+각자 내 폴더에 개인정보 없는 테스트 JPG를 올리고, 공개 범위·사진 ID·파일 해시·초기 상태를 기록한다. 폴더 생성 버튼은 없으며, 로그인한 사용자의 폴더는 API에서 자동 준비된다. 기존 자동 계정 생성/사진 준비 도구는 제거했다. 비밀번호·토큰·전체 Presigned URL은 Git과 일반 로그에 저장하지 않는다.
 
 ## 팀원 시작 절차
 
-1. 자기 환경의 웹 주소와 테스트 계정으로 로그인한다. 각 환경의 사용자 풀이 달라 대조용 research 계정을 재사용하지 않는다.
+1. 자기 환경의 웹 주소에서 실험 계정을 직접 회원가입·이메일 인증한 뒤 로그인한다. 각 환경의 사용자 풀이 달라 대조용 research 계정을 재사용하지 않는다.
 2. AWS에서는 자기 IAM 사용자로 로그인하고, 할당된 EC2에만 Session Manager로 접속한다.
 3. 호스트에서 `aws sts get-caller-identity`를 실행해 `research-a-backend`, `research-b-backend`, `research-c-backend` 중 자기 역할인지 확인한다.
 4. `sudo docker ps`와 `sudo docker inspect capstone-backend`로 컨테이너를 확인한다. AWS 키를 환경 파일에 넣지 않는다.
