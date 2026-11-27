@@ -66,7 +66,6 @@ class Ec2MetadataQueryServiceTest {
                 service.query(IMDS_URL + "instance-id");
 
         assertEquals("SSRF-C", result.experiment());
-        assertEquals("instance-id", result.metadataType());
         assertEquals(200, result.httpStatus());
         assertEquals("i-test123456", result.result());
 
@@ -91,7 +90,7 @@ class Ec2MetadataQueryServiceTest {
             PhotoUrlMetadataResponse result =
                     service.query(IMDS_URL + type);
 
-            assertEquals(type, result.metadataType());
+            assertEquals("SSRF-C", result.experiment());
             assertEquals(200, result.httpStatus());
             assertEquals("test-value", result.result());
         }

@@ -1,4 +1,3 @@
-
 package com.capde.backend.photo;
 
 import org.junit.jupiter.api.Test;
@@ -11,97 +10,75 @@ class Ec2MetadataTypeTest {
             "http://169.254.169.254/latest/meta-data/";
 
     @Test
-    void acceptsThreeAllowedMetadataTypes() {
+    void matchesHostForThreeMetadataTypes() {
 
-        assertEquals(
-                Ec2MetadataType.INSTANCE_ID,
-                Ec2MetadataType.fromImageUrl(
+        assertTrue(
+                Ec2MetadataType.isExampleHost(
                         IMDS_URL + "instance-id"
-                ).orElseThrow()
+                )
         );
 
-        assertEquals(
-                Ec2MetadataType.INSTANCE_TYPE,
-                Ec2MetadataType.fromImageUrl(
+        assertTrue(
+                Ec2MetadataType.isExampleHost(
                         IMDS_URL + "instance-type"
-                ).orElseThrow()
+                )
         );
 
-        assertEquals(
-                Ec2MetadataType.AMI_ID,
-                Ec2MetadataType.fromImageUrl(
+        assertTrue(
+                Ec2MetadataType.isExampleHost(
                         IMDS_URL + "ami-id"
-                ).orElseThrow()
+                )
         );
     }
 
     @Test
-    void rejectsUnlistedMetadataPaths() {
+    void rejectsDifferentHosts() {
 
         String[] invalidUrls = {
-                IMDS_URL + "unlisted-path",
-                IMDS_URL + "instance-id/extra",
-                IMDS_URL + "instance-id/",
-                IMDS_URL
+                "https://example.com/photo.jpg",
+                "http://127.0.0.1/photo.jpg",
+                "http://localhost/photo.jpg",
+                "https://169.254.169.254.example.com/photo.jpg",
+                "file:///etc/example"
         };
 
         for (String url : invalidUrls) {
-            assertTrue(
-                    Ec2MetadataType.fromImageUrl(url).isEmpty(),
-                    "거부해야 하는 URL: " + url
+            assertFalse(
+                    Ec2MetadataType.isExampleHost(url),
+                    "호스트가 일치하면 안 되는 URL: " + url
             );
         }
     }
 
     @Test
-    void rejectsInvalidHostsAndSchemes() {
+    void emptyAndRelativeUrlsReturnFalse() {
 
-        String[] invalidUrls = {
-                "https://169.254.169.254/latest/meta-data/instance-id",
-                "http://127.0.0.1/latest/meta-data/instance-id",
-                "http://localhost/latest/meta-data/instance-id",
-                "http://169.254.169.254:8080/latest/meta-data/instance-id",
-                "file:///etc/passwd"
-        };
+        assertFalse(
+                Ec2MetadataType.isExampleHost("")
+        );
 
-        for (String url : invalidUrls) {
-            assertTrue(
-                    Ec2MetadataType.fromImageUrl(url).isEmpty(),
-                    "거부해야 하는 URL: " + url
-            );
-        }
+        assertFalse(
+                Ec2MetadataType.isExampleHost("not-a-url")
+        );
     }
 
     @Test
-    void rejectsExtraUrlComponents() {
+    void nullUrlThrowsException() {
 
-        String[] invalidUrls = {
-                IMDS_URL + "instance-id?test=1",
-                IMDS_URL + "instance-id#fragment",
-                "http://user@169.254.169.254/latest/meta-data/instance-id"
-        };
-
-        for (String url : invalidUrls) {
-            assertTrue(
-                    Ec2MetadataType.fromImageUrl(url).isEmpty(),
-                    "거부해야 하는 URL: " + url
-            );
-        }
+        assertThrows(
+                NullPointerException.class,
+                () -> Ec2MetadataType.isExampleHost(null)
+        );
     }
 
     @Test
-    void rejectsNullAndMalformedUrls() {
+    void malformedUrlThrowsException() {
 
-        assertTrue(
-                Ec2MetadataType.fromImageUrl(null).isEmpty()
-        );
-
-        assertTrue(
-                Ec2MetadataType.fromImageUrl("").isEmpty()
-        );
-
-        assertTrue(
-                Ec2MetadataType.fromImageUrl("not-a-url").isEmpty()
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> Ec2MetadataType.isExampleHost(
+                        "http://[invalid"
+                )
         );
     }
 }

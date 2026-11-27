@@ -12,7 +12,6 @@ public enum Ec2MetadataType {
     AMI_ID("ami-id");
 
     private static final String IMDS_HOST = "169.254.169.254";
-    private static final String METADATA_PREFIX = "/latest/meta-data/";
 
     private final String path;
 
@@ -21,36 +20,19 @@ public enum Ec2MetadataType {
     }
 
     public String getPath() {
-        return METADATA_PREFIX + path;
+        return IMDS_HOST;
     }
 
     public String getTypeName() {
         return path;
     }
 
-    public static Optional<Ec2MetadataType> fromImageUrl(String imageUrl) {
-        if (imageUrl == null || imageUrl.isBlank()) {
-            return Optional.empty();
-        }
+    public static boolean isExampleHost(String imageUrl) {
+        
+        URI uri = URI.create(imageUrl);
 
-        try {
-            URI uri = URI.create(imageUrl);
+        boolean matches = IMDS_HOST.equalsIgnoreCase(uri.getHost());
 
-            if (!"http".equalsIgnoreCase(uri.getScheme())
-                    || !IMDS_HOST.equals(uri.getHost())
-                    || uri.getPort() != -1
-                    || uri.getRawUserInfo() != null
-                    || uri.getRawQuery() != null
-                    || uri.getRawFragment() != null) {
-                return Optional.empty();
-            }
-
-            return Arrays.stream(values())
-                    .filter(type -> type.getPath().equals(uri.getRawPath()))
-                    .findFirst();
-
-        } catch (IllegalArgumentException e) {
-            return Optional.empty();
-        }
+        return matches;
     }
 }
