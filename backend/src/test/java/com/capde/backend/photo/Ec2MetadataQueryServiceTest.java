@@ -66,7 +66,6 @@ class Ec2MetadataQueryServiceTest {
                 service.query(IMDS_URL + "instance-id");
 
         assertEquals("SSRF-C", result.experiment());
-        assertEquals("instance-id", result.metadataType());
         assertEquals(200, result.httpStatus());
         assertEquals("i-test123456", result.result());
 
@@ -91,7 +90,7 @@ class Ec2MetadataQueryServiceTest {
             PhotoUrlMetadataResponse result =
                     service.query(IMDS_URL + type);
 
-            assertEquals(type, result.metadataType());
+            assertEquals("SSRF-C", result.experiment());
             assertEquals(200, result.httpStatus());
             assertEquals("test-value", result.result());
         }
@@ -116,28 +115,23 @@ class Ec2MetadataQueryServiceTest {
     }
 
     @Test
-    void rejectsUnlistedMetadataPath() {
+    void unlistedMetadataPathIsPassedToHttpClient() throws Exception {
 
-        String invalidUrl =
-                IMDS_URL + "unlisted-path";
+        // 실제 HTTP 요청 없이 가짜 응답 설정
+        mockHttpResponse(200, "test-value");
 
-        PhotoUploadException exception =
-                assertThrows(
-                        PhotoUploadException.class,
-                        () -> service.query(invalidUrl)
-                );
+        // 현재 코드의 동작 확인
+        PhotoUrlMetadataResponse result =
+                service.query(IMDS_URL + "unlisted-path");
 
-        assertEquals(
-                HttpStatus.BAD_REQUEST,
-                exception.getStatus()
+        assertEquals("SSRF-C", result.experiment());
+        assertEquals(200, result.httpStatus());
+        assertEquals("test-value", result.result());
+
+        verify(httpClient, times(1)).send(
+                any(HttpRequest.class),
+                any()
         );
-
-        assertEquals(
-                "INVALID_METADATA_URL",
-                exception.getCode()
-        );
-
-        verifyNoInteractions(httpClient);
     }
 
     @Test

@@ -1,4 +1,3 @@
-
 package com.capde.backend.photo;
 
 import com.capde.backend.auth.CurrentUserProvider;
@@ -55,7 +54,6 @@ class PhotoUploadFromUrlControllerTest {
         PhotoUrlMetadataResponse expected =
                 new PhotoUrlMetadataResponse(
                         "SSRF-C",
-                        "instance-id",
                         200,
                         "i-test123"
                 );
@@ -130,7 +128,7 @@ class PhotoUploadFromUrlControllerTest {
     }
 
     @Test
-    void unlistedMetadataPathDoesNotUseMetadataService() {
+    void unlistedMetadataPathUsesMetadataService() {
 
         String url =
                 "http://169.254.169.254/latest/meta-data/other-path";
@@ -141,12 +139,54 @@ class PhotoUploadFromUrlControllerTest {
                         PhotoVisibility.PRIVATE
                 );
 
-        controller.uploadFromUrl(USER_ID, request);
+        PhotoUrlMetadataResponse expected =
+                new PhotoUrlMetadataResponse(
+                        "SSRF-C",
+                        200,
+                        "mock-response"
+                );
 
-        verifyNoInteractions(metadataService);
+        when(metadataService.query(url))
+                .thenReturn(expected);
+
+        ResponseEntity<?> response =
+                controller.uploadFromUrl(USER_ID, request);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(expected, response.getBody());
+
+        verify(metadataService).query(url);
+        verifyNoInteractions(uploadService);
+    }
+
+    @Test
+    void metadataPathOnDifferentHostUsesUploadService() {
+
+        String url =
+                "https://example.com/latest/meta-data/instance-id";
+
+        PhotoUploadFromUrlRequest request =
+                new PhotoUploadFromUrlRequest(
+                        url,
+                        PhotoVisibility.PRIVATE
+                );
+
+        PhotoUploadFromUrlResponse expected =
+                new PhotoUploadFromUrlResponse("photo-test456");
+
+        when(uploadService.uploadFromUrl(
+                USER_ID, USER_ID, request))
+                .thenReturn(expected);
+
+        ResponseEntity<?> response =
+                controller.uploadFromUrl(USER_ID, request);
+
+        assertEquals(HttpStatus.CREATED, response.getStatusCode());
+        assertEquals(expected, response.getBody());
 
         verify(uploadService).uploadFromUrl(
-                USER_ID, USER_ID, request
-        );
+                USER_ID, USER_ID, request);
+
+        verifyNoInteractions(metadataService);
     }
 }
