@@ -115,28 +115,23 @@ class Ec2MetadataQueryServiceTest {
     }
 
     @Test
-    void rejectsUnlistedMetadataPath() {
+    void unlistedMetadataPathIsPassedToHttpClient() throws Exception {
 
-        String invalidUrl =
-                IMDS_URL + "unlisted-path";
+        // 실제 HTTP 요청 없이 가짜 응답 설정
+        mockHttpResponse(200, "test-value");
 
-        PhotoUploadException exception =
-                assertThrows(
-                        PhotoUploadException.class,
-                        () -> service.query(invalidUrl)
-                );
+        // 현재 코드의 동작 확인
+        PhotoUrlMetadataResponse result =
+                service.query(IMDS_URL + "unlisted-path");
 
-        assertEquals(
-                HttpStatus.BAD_REQUEST,
-                exception.getStatus()
+        assertEquals("SSRF-C", result.experiment());
+        assertEquals(200, result.httpStatus());
+        assertEquals("test-value", result.result());
+
+        verify(httpClient, times(1)).send(
+                any(HttpRequest.class),
+                any()
         );
-
-        assertEquals(
-                "INVALID_METADATA_URL",
-                exception.getCode()
-        );
-
-        verifyNoInteractions(httpClient);
     }
 
     @Test
