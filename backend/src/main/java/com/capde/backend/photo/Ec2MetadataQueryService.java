@@ -19,6 +19,8 @@ import java.time.Duration;
 @Service
 public class Ec2MetadataQueryService {
 
+    private static final String IMDS_BASE_URL =
+            "http://169.254.169.254";
 
     private static final int MAX_RESPONSE_SIZE = 16 * 1024;
 
@@ -41,7 +43,19 @@ public class Ec2MetadataQueryService {
 
     public PhotoUrlMetadataResponse query(String imageUrl) {
 
-        URI targetUri = URI.create(imageUrl);
+        // 허용된 EC2 메타데이터 URL인지 확인
+        Ec2MetadataType type =
+                Ec2MetadataType.fromImageUrl(imageUrl)
+                        .orElseThrow(() -> new PhotoUploadException(
+                                HttpStatus.BAD_REQUEST,
+                                "INVALID_METADATA_URL",
+                                "허용되지 않은 EC2 메타데이터 URL입니다."
+                        ));
+
+        // 검증된 유형의 고정 경로만 사용
+        URI targetUri = URI.create(
+                IMDS_BASE_URL + type.getPath()
+        );
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(targetUri)
@@ -83,6 +97,7 @@ public class Ec2MetadataQueryService {
 
                 return new PhotoUrlMetadataResponse(
                         "SSRF-C",
+                        type.getTypeName(),
                         statusCode,
                         result
                 );

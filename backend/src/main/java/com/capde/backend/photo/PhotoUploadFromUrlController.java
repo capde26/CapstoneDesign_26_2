@@ -36,7 +36,8 @@ public class PhotoUploadFromUrlController {
         String currentUserId = currentUserProvider.getCurrentUserId();
 
         // 허용된 EC2 메타데이터 URL인지 확인
-        if (request != null && Ec2MetadataType.isExampleHost(request.imageUrl())) {
+        if (request != null
+                && Ec2MetadataType.fromImageUrl(request.imageUrl()).isPresent()) {
 
             // 기존의 본인 폴더 접근 권한 유지
             if (!currentUserId.equals(folderId)) {
