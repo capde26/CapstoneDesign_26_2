@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<title>Gallery</title>
+<script type="module">
+  import { isLoggedIn } from "./js/auth.js";
+  window.location.replace((await isLoggedIn()) ? "home.html" : "login.html");
+</script>
+</head>
+<body></body>
+</html>

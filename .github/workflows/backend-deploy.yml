@@ -1,0 +1,193 @@
+name: Backend Deploy
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "backend/**"
+      - "scripts/deploy-backend.sh"
+      - ".github/workflows/backend-deploy.yml"
+  pull_request:
+    branches: [develop]
+    paths:
+      - "backend/**"
+      - "scripts/deploy-backend.sh"
+      - ".github/workflows/backend-deploy.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Validate deployment script
+        run: bash -n scripts/deploy-backend.sh
+
+      - name: Test backend
+        working-directory: backend
+        run: bash ./gradlew test --no-daemon
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    concurrency:
+      group: backend-deploy-dev
+      cancel-in-progress: false
+
+    permissions:
+      contents: read
+      id-token: write
+
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+      EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+      FRONTEND_URL: ${{ vars.FRONTEND_URL }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Authenticate to AWS
+        uses: aws-actions/configure-aws-credentials@v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: "967307910041"
+
+      - name: Set image name
+        shell: bash
+        run: |
+          set -euo pipefail
+          REGISTRY="967307910041.dkr.ecr.${AWS_REGION}.amazonaws.com"
+          IMAGE_TAG="sha-${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          echo "REGISTRY=$REGISTRY" >> "$GITHUB_ENV"
+          echo "IMAGE_TAG=$IMAGE_TAG" >> "$GITHUB_ENV"
+          echo "IMAGE=${REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}" >> "$GITHUB_ENV"
+
+      - name: Login to ECR
+        shell: bash
+        run: |
+          set -euo pipefail
+          aws ecr get-login-password --region "$AWS_REGION" |
+            docker login --username AWS --password-stdin "$REGISTRY"
+
+      - name: Build and push image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build --platform linux/amd64 --tag "$IMAGE" ./backend
+          docker push "$IMAGE"
+
+      - name: Deploy through SSM
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY'
+          import base64
+          import json
+          import os
+          import pathlib
+          import shlex
+
+          script = pathlib.Path("scripts/deploy-backend.sh").read_bytes()
+          encoded = base64.b64encode(script).decode("ascii")
+          tag = shlex.quote(os.environ["IMAGE_TAG"])
+          frontend = shlex.quote(os.environ.get("FRONTEND_URL", ""))
+
+          remote_script = "\n".join([
+              "set -euo pipefail",
+              "umask 077",
+              'deploy_file=$(mktemp /tmp/capstone-deploy.XXXXXX)',
+              """trap 'rm -f "$deploy_file"' EXIT""",
+              f"""printf '%s' '{encoded}' | base64 --decode > "$deploy_file" """,
+              f'bash "$deploy_file" {tag} {frontend}',
+          ])
+
+          parameters = {
+              "commands": ["bash -c " + shlex.quote(remote_script)],
+              "executionTimeout": ["900"],
+          }
+
+          pathlib.Path("ssm-parameters.json").write_text(
+              json.dumps(parameters), encoding="utf-8"
+          )
+          PY
+
+          COMMAND_ID=$(aws ssm send-command \
+            --region "$AWS_REGION" \
+            --instance-ids "$EC2_INSTANCE_ID" \
+            --document-name "AWS-RunShellScript" \
+            --parameters file://ssm-parameters.json \
+            --timeout-seconds 120 \
+            --comment "GitHub Actions backend deployment" \
+            --query 'Command.CommandId' \
+            --output text)
+
+          echo "COMMAND_ID=$COMMAND_ID" >> "$GITHUB_ENV"
+          echo "SSM command: $COMMAND_ID"
+
+      - name: Wait for deployment result
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for attempt in $(seq 1 120); do
+            if aws ssm get-command-invocation \
+              --region "$AWS_REGION" \
+              --command-id "$COMMAND_ID" \
+              --instance-id "$EC2_INSTANCE_ID" \
+              --output json > invocation.json 2> invocation-error.txt; then
+
+              STATUS=$(jq -r '.Status' invocation.json)
+              echo "Deployment status: $STATUS"
+
+              case "$STATUS" in
+                Success)
+                  jq -r '.StandardOutputContent' invocation.json
+                  {
+                    echo "### Backend deployment succeeded"
+                    echo "- Image: \`$IMAGE\`"
+                    echo "- Instance: \`$EC2_INSTANCE_ID\`"
+                    echo "- SSM command: \`$COMMAND_ID\`"
+                  } >> "$GITHUB_STEP_SUMMARY"
+                  exit 0
+                  ;;
+                Pending|InProgress|Delayed)
+                  ;;
+                *)
+                  jq -r \
+                    '.Status, .StatusDetails, .StandardOutputContent, .StandardErrorContent' \
+                    invocation.json
+                  echo "::error::Deployment failed. Check the rollback result above."
+                  exit 1
+                  ;;
+              esac
+            else
+              if ! grep -q 'InvocationDoesNotExist' invocation-error.txt; then
+                cat invocation-error.txt >&2
+                exit 1
+              fi
+            fi
+
+            sleep 10
+          done
+
+          echo "::error::Timed out waiting for SSM. Remote execution may still be running; check EC2 before retrying."
+          exit 1

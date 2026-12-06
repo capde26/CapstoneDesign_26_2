@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Gallery</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="header">
+    <span id="mock-badge" style="display:none;font-size:12px;color:#e5484d;border:1px solid #e5484d;border-radius:10px;padding:2px 8px;margin-right:auto">MOCK 모드 (백엔드 미연결)</span>
+    <span class="user-name" id="user-name-el"></span>
+    <div class="avatar">👤</div>
+    <button class="logout-btn" id="logout-btn">로그아웃</button>
+  </header>
+
+  <main class="page">
+    <div class="page-title-row">
+      <div>
+        <h1 class="page-title">Gallery</h1>
+        <div class="page-subtitle">나의 소중한 추억을 확인해보세요</div>
+      </div>
+    </div>
+
+    <div class="folder-grid" id="folder-grid"></div>
+    <div class="empty-state" id="empty-state" style="display:none">아직 폴더가 없습니다.</div>
+  </main>
+
+  <script type="module" src="js/home.js"></script>
+</body>
+</html>

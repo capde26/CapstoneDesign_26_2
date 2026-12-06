@@ -1,0 +1,25 @@
+name: Audit Tools Test
+
+on:
+  pull_request:
+    branches: [develop]
+    paths:
+      - "tools/audit/**"
+      - ".github/workflows/audit-tools-test.yml"
+  push:
+    branches: [develop]
+    paths:
+      - "tools/audit/**"
+      - ".github/workflows/audit-tools-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify safe CloudTrail summaries
+        run: python3 -m unittest discover -s tools/audit -p 'test_*.py'
